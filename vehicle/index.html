@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#050505">
+    <title>KMC Vehicle Management V35.7</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        kmc: { bg:'#050505', card:'rgba(20,20,23,0.6)', border:'rgba(255,255,255,0.08)',
+                               primary:'#10b981', accent:'#059669', success:'#10b981', danger:'#ef4444',
+                               warning:'#f59e0b', text:'#e4e4e7', muted:'#a1a1aa' }
+                    },
+                    fontFamily: { sans:['Inter','sans-serif'], mono:['JetBrains Mono','monospace'] },
+                    animation: {
+                        'fade-in':'fadeIn 0.35s cubic-bezier(0.16,1,0.3,1)',
+                        'slide-in':'slideIn 0.35s cubic-bezier(0.16,1,0.3,1)',
+                        'pulse-slow':'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite'
+                    },
+                    keyframes: {
+                        fadeIn:  {'0%':{opacity:'0',transform:'translateY(8px) scale(0.98)'},'100%':{opacity:'1',transform:'translateY(0) scale(1)'}},
+                        slideIn: {'0%':{transform:'translateX(20px)',opacity:'0'},'100%':{transform:'translateX(0)',opacity:'1'}}
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background:#050505; color:#e4e4e7; font-family:'Inter',sans-serif;
+               background-image:radial-gradient(circle at 15% 50%,rgba(16,185,129,.06),transparent 25%),radial-gradient(circle at 85% 30%,rgba(5,150,105,.06),transparent 25%);
+               background-attachment:fixed; touch-action:pan-x pan-y; -webkit-tap-highlight-color:transparent; }
+        ::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:99px}
+        ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2)}
+        .custom-scrollbar::-webkit-scrollbar{width:4px}
+        .kmc-card{background:rgba(20,20,23,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+                  border:1px solid rgba(255,255,255,.05);border-radius:16px;
+                  box-shadow:0 4px 6px -1px rgba(0,0,0,.1);transition:all .3s;position:relative;overflow:hidden}
+        .kmc-card::after{content:"";position:absolute;top:0;left:0;right:0;height:1px;
+                         background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
+        .kmc-card:hover{border-color:rgba(255,255,255,.1);transform:translateY(-3px);box-shadow:0 20px 25px -5px rgba(0,0,0,.3)}
+        .kmc-input{background-color:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.08);color:#e4e4e7;
+                   width:100%;padding:12px 16px;border-radius:10px;font-size:14px;transition:all .2s}
+        .kmc-input:focus{border-color:#10b981;outline:none;background-color:rgba(0,0,0,.4);box-shadow:0 0 0 2px rgba(16,185,129,.2)}
+        .kmc-input:disabled{opacity:.5;cursor:not-allowed;border-style:dashed}
+        .kmc-btn{font-weight:600;border-radius:10px;transition:all .2s;display:flex;align-items:center;justify-content:center;letter-spacing:.025em}
+        .kmc-btn:active{transform:scale(.96)} .kmc-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:grayscale(100%)}
+        .kmc-btn.primary{background-image:linear-gradient(to bottom right,#10b981,#059669);border:1px solid rgba(255,255,255,.1);box-shadow:0 4px 12px rgba(16,185,129,.3)}
+        .kmc-btn.primary:hover{box-shadow:0 6px 16px rgba(16,185,129,.5);filter:brightness(1.1)}
+        .glass-panel{background:rgba(20,20,23,.85);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);box-shadow:0 25px 50px -12px rgba(0,0,0,.5)}
+        .toggle-checkbox:checked{right:0;border-color:#10b981} .toggle-checkbox:checked+.toggle-label{background-color:#10b981}
+        .ai-btn{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+                background:rgba(255,255,255,.05);color:#71717a;transition:all .2s;cursor:pointer;border:1px solid rgba(255,255,255,.05);z-index:10}
+        .ai-btn:hover{background:rgba(16,185,129,.2);color:#34d399;border-color:rgba(16,185,129,.3)}
+        .ai-btn-inline{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+                       background:rgba(255,255,255,.05);color:#71717a;transition:all .2s;cursor:pointer;border:1px solid rgba(255,255,255,.05)}
+        .ai-btn-inline:hover{background:rgba(16,185,129,.2);color:#34d399}
+        .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+        .photo-item{aspect-ratio:1/1;position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.1);cursor:zoom-in;box-shadow:0 4px 6px rgba(0,0,0,.2)}
+        .photo-add-btn{aspect-ratio:1/1;border:2px dashed rgba(255,255,255,.15);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#71717a;cursor:pointer;position:relative;transition:all .2s;background:rgba(255,255,255,.02)}
+        .photo-add-btn:hover{border-color:#10b981;color:#10b981;background:rgba(16,185,129,.05)}
+        .photo-del-btn{position:absolute;top:4px;right:4px;width:22px;height:22px;background:rgba(239,68,68,.9);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;z-index:10}
+        .photo-sync-badge{position:absolute;bottom:4px;left:4px;font-size:8px;padding:2px 5px;border-radius:4px;font-weight:700;z-index:5}
+        .sig-wrapper{position:relative;width:100%;height:180px;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #3f3f46}
+        .sig-canvas{width:100%;height:100%;cursor:crosshair;touch-action:none;position:relative;z-index:2}
+        .sig-watermark{position:absolute;bottom:30px;left:20px;right:20px;border-bottom:2px dashed #cbd5e1;color:#cbd5e1;font-size:20px;font-weight:bold;font-family:'Times New Roman',serif;z-index:1;pointer-events:none;user-select:none}
+        .sig-tools{position:absolute;top:10px;right:10px;z-index:10;display:flex;gap:8px;background:rgba(255,255,255,.9);padding:4px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+        .tool-btn{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:#64748b;border:1px solid transparent}
+        .tool-btn:hover{background:#f1f5f9;color:#0f172a} .tool-btn.active{background:#e0f2fe;color:#0284c7;border-color:#bae6fd}
+        .fs-sig-modal{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column}
+        .merged-input-group{border:1px solid rgba(255,255,255,.15);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.02);transition:all .2s}
+        .merged-input-group:focus-within{border-color:#10b981;background:rgba(0,0,0,.3);box-shadow:0 0 0 1px rgba(16,185,129,.2)}
+        .merged-input-divider{height:1px;background:rgba(255,255,255,.1);width:100%}
+        .pager-btn{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:8px;font-size:11px;font-weight:600;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#a1a1aa;cursor:pointer;transition:all .15s}
+        .pager-btn:hover{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.3);color:#34d399}
+        .pager-btn.active{background:rgba(16,185,129,.2);border-color:#10b981;color:#10b981}
+        .pager-btn:disabled{opacity:.35;cursor:not-allowed}
+        /* Sync indicator dots */
+        .sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+        .sync-dot.local{background:#f59e0b} .sync-dot.cloud{background:#10b981} .sync-dot.syncing{background:#60a5fa;animation:pulse 1s infinite}
+        /* PDF styles */
+        @media print { *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important} }
+        #pdf-report{background:#fff!important;color:#000!important}
+        #pdf-report *{box-shadow:none!important;text-shadow:none!important}
+    </style>
+</head>
+<body class="antialiased text-sm">
+
+<div id="app" class="h-screen flex flex-col overflow-hidden text-kmc-text">
+
+    <div v-if="isGlobalLoading" class="fixed inset-0 z-[200] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center">
+        <div class="w-12 h-12 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <div class="text-white font-bold tracking-widest animate-pulse text-xs uppercase">{{ loadingMsg || 'Processing...' }}</div>
+    </div>
+
+    <div class="fixed top-4 right-4 z-[300] flex flex-col gap-2 pointer-events-none">
+        <transition-group name="slide-in">
+            <div v-for="t in toasts" :key="t.id"
+                 class="pointer-events-auto bg-[#18181b] border-l-4 p-4 rounded-xl shadow-2xl min-w-[280px] max-w-[340px] flex items-start gap-3 border border-white/5 backdrop-blur-md animate-slide-in"
+                 :class="t.type==='success'?'border-l-green-500':t.type==='error'?'border-l-red-500':t.type==='warning'?'border-l-yellow-500':'border-l-emerald-500'">
+                <i class="mt-0.5 fa-solid text-sm" :class="t.type==='success'?'fa-check-circle text-green-500':t.type==='error'?'fa-triangle-exclamation text-red-500':t.type==='warning'?'fa-exclamation-circle text-yellow-500':'fa-info-circle text-emerald-500'"></i>
+                <div class="flex-1 min-w-0"><div class="text-white font-bold text-xs">{{ t.title }}</div><div class="text-[11px] text-gray-400 mt-0.5 break-words">{{ t.msg }}</div></div>
+            </div>
+        </transition-group>
+    </div>
+
+    <div v-if="offlineQueueCount > 0" class="fixed bottom-4 left-4 z-[150] bg-yellow-900/90 border border-yellow-500/40 px-3 py-2 rounded-xl text-xs font-bold text-yellow-300 flex items-center gap-2 shadow-xl">
+        <i class="fa-solid fa-hard-drive animate-pulse"></i>
+        {{ offlineQueueCount }} pending / 待同步
+        <button v-if="isOnline" @click="flushQueue" class="ml-1 text-[10px] bg-yellow-500/30 hover:bg-yellow-500/50 px-2 py-0.5 rounded transition">Sync Now</button>
+    </div>
+
+    <div v-if="!currentUser" class="flex-1 flex items-center justify-center relative">
+        <div class="w-full max-w-md p-10 glass-panel rounded-2xl shadow-2xl relative z-10 mx-4 border border-white/10 animate-fade-in">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-green-600 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-lg">
+                    <i class="fa-solid fa-truck-shield text-4xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">KMC Vehicle Management</h1>
+                <p class="text-emerald-400 text-sm font-medium mt-1">KMC 车辆管理系统</p>
+                <p class="text-kmc-muted text-[10px] font-mono uppercase tracking-[.2em] mt-2 opacity-60">Offline-First Edition V35.7</p>
+            </div>
+            <form @submit.prevent="handleLogin" class="space-y-5">
+                <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-2 ml-1">Name / 姓名</label>
+                     <input v-model="loginForm.name" type="text" class="kmc-input" placeholder="Enter name / 输入姓名" autocomplete="username"></div>
+                <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-2 ml-1">Password / 密码</label>
+                     <input v-model="loginForm.password" type="password" class="kmc-input" placeholder="••••••" autocomplete="current-password"></div>
+                <button type="submit" :disabled="isLoggingIn" class="kmc-btn primary text-white w-full py-4 text-sm mt-2">
+                    <i v-if="isLoggingIn" class="fa-solid fa-circle-notch fa-spin mr-2"></i>
+                    Login / 登录
+                </button>
+            </form>
+            <p v-if="loginError" class="mt-4 text-[11px] text-red-400 bg-red-500/10 p-3 rounded border border-red-500/20 text-center">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ loginError }}
+            </p>
+        </div>
+    </div>
+
+    <div v-else class="flex h-full overflow-hidden">
+
+        <aside :class="['border-r border-kmc-border flex flex-col transition-all duration-300 z-40 bg-black/40 backdrop-blur-xl',isMobileMenuOpen?'fixed inset-0 w-full z-50 bg-black/90':'hidden md:flex w-64']">
+            <div class="p-5 border-b border-kmc-border">
+                <div class="flex items-center justify-between mb-1 md:hidden">
+                    <span class="text-xs font-bold text-kmc-muted">MENU</span>
+                    <button @click="isMobileMenuOpen=false" class="text-white w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10"><i class="fa-solid fa-times"></i></button>
+                </div>
+                <div class="flex items-center gap-3 cursor-pointer group" @click="openProfileModal">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-600 to-green-600 flex items-center justify-center text-white font-bold text-sm shadow-lg ring-2 ring-white/10 group-hover:scale-105 transition">{{ (currentUser.name||'?').charAt(0).toUpperCase() }}</div>
+                    <div class="flex-1 overflow-hidden">
+                        <h2 class="font-bold text-sm text-white truncate group-hover:text-emerald-400 transition">{{ currentUser.name }}</h2>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[9px] text-kmc-muted bg-white/5 px-1.5 py-0.5 rounded border border-white/5 uppercase">{{ currentUser.role }}</span>
+                            <span class="sync-dot" :class="isOnline?'cloud':'local'" :title="isOnline?'Online':'Offline'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
+                <div class="px-3 mb-2 mt-1 text-[9px] font-bold text-kmc-muted uppercase tracking-widest opacity-60">Operations / 操作</div>
+                <a @click="navigate('dashboard')" :class="navClass('dashboard')" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-chart-pie w-4 text-center"></i> Dashboard / 仪表盘</a>
+                <template v-if="isStaff">
+                    <a @click="navigate('my_tasks')" :class="navClass('my_tasks')" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-clipboard-check w-4 text-center"></i> My Tasks / 我的任务</a>
+                    <a @click="navigate('fuel')"     :class="navClass('fuel')"     class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-gas-pump w-4 text-center text-orange-400"></i> Fuel Log / 加油记录</a>
+                </template>
+                <template v-else>
+                    <a @click="navigate('vehicles')"   :class="navClass('vehicles')"   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-car w-4 text-center"></i> Fleet / 车辆档案</a>
+                    <a @click="navigate('fuel')"       :class="navClass('fuel')"       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-gas-pump w-4 text-center text-orange-400"></i> Fuel Log / 加油记录</a>
+                    <a @click="navigate('tasks')"      :class="navClass('tasks')"      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-list-check w-4 text-center"></i> Tasks Config / 任务</a>
+                    <a @click="navigate('reports')"    :class="navClass('reports')"    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-file-signature w-4 text-center"></i> Reviews / 评审</a>
+                    <div class="px-3 mb-1 mt-5 text-[9px] font-bold text-kmc-muted uppercase tracking-widest opacity-60">Admin / 管理</div>
+                    <a @click="navigate('statistics')" :class="navClass('statistics')" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-chart-line w-4 text-center text-emerald-400"></i> Stats / 统计报表</a>
+                    <a @click="navigate('staff')"      :class="navClass('staff')"      class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-users-gear w-4 text-center"></i> Staff / 人员</a>
+                    <a @click="navigate('shifts')"     :class="navClass('shifts')"     class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer transition-all hover:bg-white/5 active:scale-95"><i class="fa-solid fa-calendar-days w-4 text-center"></i> Shifts / 排班</a>
+                </template>
+                <template v-if="currentUser.role==='01'">
+                    <div class="px-3 mb-1 mt-5 text-[9px] font-bold text-kmc-muted uppercase tracking-widest opacity-60">System / 系统</div>
+                    <a @click="factoryReset" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium cursor-pointer hover:bg-red-500/10 text-red-400"><i class="fa-solid fa-triangle-exclamation w-4 text-center"></i> Clear Cache / 清除缓存</a>
+                </template>
+            </nav>
+            <div class="p-4 border-t border-kmc-border bg-black/20">
+                <button @click="handleLogout" class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-kmc-border text-xs text-kmc-muted hover:text-white hover:bg-red-500/10 transition-all">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out / 退出
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-full relative overflow-hidden">
+            <header class="h-14 border-b border-kmc-border bg-black/40 backdrop-blur-md flex items-center justify-between px-4 shrink-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button @click="isMobileMenuOpen=!isMobileMenuOpen" class="md:hidden text-white w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10"><i class="fa-solid fa-bars"></i></button>
+                    <h1 class="font-bold text-xs tracking-widest text-white uppercase flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
+                        {{ getPageTitle() }}
+                    </h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button @click="toggleLocalMode" class="text-[10px] font-mono flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition active:scale-95"
+                        :class="isLocalMode?'text-yellow-400 bg-yellow-500/15 border-yellow-500/30':'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'">
+                        <i class="fa-solid" :class="isLocalMode?'fa-hard-drive':'fa-cloud-arrow-up'"></i>
+                        <span class="hidden sm:inline">{{ isLocalMode?'Local / 本地':'Cloud / 云端' }}</span>
+                    </button>
+                    <button @click="fetchCloudData(false)" :disabled="syncStatus==='syncing'"
+                        class="text-[10px] font-mono flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition active:scale-95"
+                        :class="syncStatus==='error'?'text-red-400 bg-red-500/10 border-red-500/20':syncStatus==='syncing'?'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 cursor-wait':'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20'">
+                        <i class="fa-solid" :class="syncStatus==='syncing'?'fa-arrows-rotate fa-spin':syncStatus==='error'?'fa-triangle-exclamation':'fa-cloud-arrow-up'"></i>
+                        <span class="hidden sm:inline">{{ syncStatus==='syncing'?'Syncing...':syncStatus==='error'?'Offline':isOnline?'Cloud Active':'Offline' }}</span>
+                    </button>
+                    <span v-if="lastSyncTime" class="text-[9px] text-gray-600 font-mono hidden lg:block"><i class="fa-solid fa-clock mr-1"></i>{{ lastSyncTime.toLocaleTimeString() }}</span>
+                    <span v-if="!isStaff && pendingReviews>0" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-[10px] font-mono animate-pulse">
+                        <i class="fa-solid fa-clock"></i> <span class="hidden sm:inline">{{ pendingReviews }} Pending</span><span class="sm:hidden">{{ pendingReviews }}</span>
+                    </span>
+                    <span v-if="isStaff && myNextTasks.length>0" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-400 text-[10px] font-mono">
+                        <i class="fa-solid fa-list-check"></i> {{ myNextTasks.length }}
+                    </span>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-5 scroll-smooth" id="main-scroll">
+                <component :is="currentViewComponent"></component>
+            </div>
+        </main>
+    </div>
+
+    <div v-if="showModal" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in">
+        <div class="bg-[#0f0f12] border border-kmc-border rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[95vh] sm:max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col"
+             style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain">
+            <div class="p-5 border-b border-white/5 flex justify-between items-center sticky top-0 bg-black/80 backdrop-blur-xl z-10">
+                <h3 class="text-sm font-bold text-white uppercase tracking-wide flex items-center gap-2">
+                    <span class="w-1 h-5 bg-emerald-500 rounded-full"></span> {{ modalTitle }}
+                </h3>
+                <button @click="showModal=false" class="text-kmc-muted hover:text-white transition w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div v-if="modalType==='task_exec'" class="space-y-4">
+                    <div v-if="getRejectReason(taskContext)" class="bg-red-500/20 border-l-4 border-red-500 p-4 rounded animate-pulse">
+                        <div class="flex items-start gap-3"><i class="fa-solid fa-triangle-exclamation text-red-500 mt-0.5"></i>
+                        <div><div class="text-[10px] font-bold text-red-400 uppercase mb-1">Fix Required / 需整改</div><div class="text-sm text-white font-bold">{{ getRejectReason(taskContext) }}</div></div></div>
+                    </div>
+                    <div class="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl">
+                        <div class="text-[10px] text-emerald-400 font-bold uppercase mb-1">Standard / 执行标准</div>
+                        <div class="text-sm text-gray-300 leading-relaxed">{{ taskContext.standards || 'No specific standards / 无特定标准' }}</div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Report / 汇报 <span class="text-red-400">*</span></label>
+                        <div class="relative group">
+                            <textarea v-model="formData.content" class="kmc-input h-28 resize-none pr-10" placeholder="Enter details... / 输入详情"></textarea>
+                            <div class="ai-btn" @click="translate('content')" title="AI Translate"><i v-if="translating==='content'" class="fa-solid fa-circle-notch fa-spin text-emerald-400"></i><i v-else class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        </div>
+                    </div>
+                    <div v-if="taskContext.req_photo">
+                        <label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Photos / 现场照片 <span class="text-red-400">* Required</span></label>
+                        <div class="photo-grid">
+                            <div v-for="(p,idx) in formData.photos" :key="idx" class="photo-item group" @click.stop="previewPhoto(p)">
+                                <img :src="resolvePhotoSrc(p)" class="w-full h-full object-cover" @error="$event.target.style.opacity='0.3'">
+                                <span class="photo-sync-badge" :class="p.startsWith('idb__')?'bg-yellow-500/80 text-black':'bg-green-500/80 text-white'">{{ p.startsWith('idb__')?'LOCAL':'CLOUD' }}</span>
+                                <div class="photo-del-btn" @click.stop="removePhoto('photos',idx)"><i class="fa-solid fa-times"></i></div>
+                            </div>
+                            <div class="photo-add-btn"><input type="file" accept="image/*" :capture="getCaptureMode" @change="e=>handleCam(e,'photos')" class="absolute inset-0 opacity-0 cursor-pointer z-10"><i class="fa-solid fa-camera text-2xl mb-1"></i><div class="text-[9px] uppercase font-bold">Add Photo</div></div>
+                        </div>
+                    </div>
+                    <div v-if="taskContext.req_signature">
+                        <label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Signature / 签字 <span class="text-red-400">* Required</span></label>
+                        <div class="sig-wrapper">
+                            <div class="sig-watermark"></div>
+                            <div class="sig-tools">
+                                <div class="tool-btn" :class="{active:sigPenColor==='#000'}" @click="sigPenColor='#000'"><div class="w-3 h-3 rounded-full bg-black"></div></div>
+                                <div class="tool-btn" :class="{active:sigPenColor==='#0047AB'}" @click="sigPenColor='#0047AB'"><div class="w-3 h-3 rounded-full bg-blue-700"></div></div>
+                                <div class="w-px bg-gray-300 h-4 my-auto"></div>
+                                <div class="tool-btn" @click="clearSignature('signature')"><i class="fa-solid fa-eraser"></i></div>
+                                <div class="tool-btn" @click="openFullScreenSig('signature')"><i class="fa-solid fa-expand"></i></div>
+                            </div>
+                            <canvas ref="sigCanvas" class="sig-canvas" @mousedown="startSign" @mousemove="drawSign" @mouseup="endSign" @mouseleave="endSign" @touchstart.prevent="startSign" @touchmove.prevent="drawSign" @touchend="endSign"></canvas>
+                            <div v-if="formData.signature" class="absolute inset-0 z-[5] bg-white flex items-center justify-center pointer-events-none border border-green-500/20"><img :src="formData.signature" class="h-3/4 object-contain"></div>
+                        </div>
+                        <button v-if="!formData.signature" @click="saveSignature('signature')" class="mt-2 w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold transition">Confirm Signature / 确认签字</button>
+                        <button v-else @click="clearSignature('signature')" class="mt-2 w-full py-2 bg-transparent border border-gray-600 text-gray-400 hover:text-white rounded text-xs transition">Re-sign / 重签</button>
+                    </div>
+                </div>
+
+                <div v-else-if="modalType==='fuel'" class="space-y-4">
+                    <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Select Vehicle / 选择车辆 <span class="text-red-400">*</span></label>
+                        <select v-model="formData.entity_id" class="kmc-input"><option value="">-- Select / 请选择 --</option><option v-for="v in vehicles" :key="v.id" :value="v.id">{{ v.plate }} ({{ v.mileage }} KM)</option></select></div>
+                    <div class="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/5 cursor-pointer hover:border-white/10 transition" @click="formData.is_internal=!formData.is_internal">
+                        <span class="text-sm font-medium text-gray-300">Internal Station / 内部油站</span>
+                        <div class="relative inline-block w-10 h-5 select-none"><input type="checkbox" v-model="formData.is_internal" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer" :class="formData.is_internal?'right-0 border-green-500':'left-0 border-gray-400'"/><label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700"></label></div>
+                    </div>
+                    <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Handler / 经手人</label><input v-model="formData.handler" type="text" class="kmc-input" placeholder="Enter handler / 输入经手人"></div>
+                    <div v-if="!formData.is_internal"><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Total Cost ($) / 总费用</label><input v-model="formData.price" type="number" step="0.01" class="kmc-input" placeholder="0.00"></div>
+                    <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Liters / 加油量 (L) <span class="text-red-400">*</span></label><input v-model="formData.liters" type="number" step="0.1" class="kmc-input" placeholder="0.0"></div>
+                    <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Current Odometer / 当前里程 (KM) <span class="text-red-400">*</span></label><input v-model="formData.mileage" type="number" class="kmc-input" placeholder="0"></div>
+                    <div v-if="computedFuelEconomy!==null" class="p-3 rounded-xl border" :class="computedFuelEconomy>0?'bg-orange-500/10 border-orange-500/20':'bg-red-500/10 border-red-500/20'">
+                        <div class="text-[10px] font-bold uppercase mb-1" :class="computedFuelEconomy>0?'text-orange-400':'text-red-400'">Fuel Economy / 油耗估算</div>
+                        <div v-if="computedFuelEconomy>0" class="text-2xl font-bold text-white">{{ computedFuelEconomy }} <span class="text-sm text-gray-400">L/100KM</span></div>
+                        <div v-else class="text-sm text-red-400">Invalid mileage / 里程有误</div>
+                    </div>
+                    <div class="bg-black/20 border border-white/10 rounded-xl p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="text-[10px] font-bold text-kmc-muted uppercase flex items-center gap-2"><i class="fa-solid fa-camera-retro text-orange-400"></i> Evidence Photos / 凭证照片</div>
+                            <div class="flex gap-1">
+                                <span v-if="!formData.is_internal" class="w-2 h-2 rounded-full" :class="formData.photo_receipt?'bg-green-400':'bg-orange-500/40'"></span>
+                                <span class="w-2 h-2 rounded-full" :class="formData.photo_pump?'bg-green-400':'bg-orange-500/40'"></span>
+                                <span class="w-2 h-2 rounded-full" :class="formData.photo_odometer?'bg-green-400':'bg-orange-500/40'"></span>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-yellow-500/80 mb-2 flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> Clear photos, no glare / 照片清晰无反光</p>
+                        <div class="grid gap-2" :class="formData.is_internal?'grid-cols-2':'grid-cols-3'">
+                            <div v-if="!formData.is_internal" class="flex flex-col gap-1">
+                                <div class="text-[9px] font-bold text-center uppercase" :class="formData.photo_receipt?'text-green-400':'text-orange-400'">① Receipt / 票据</div>
+                                <div v-if="formData.photo_receipt" class="relative aspect-square rounded-lg overflow-hidden border border-green-500/30 cursor-zoom-in" @click="previewPhoto(formData.photo_receipt)"><img :src="resolvePhotoSrc(formData.photo_receipt)" class="w-full h-full object-cover"><button @click.stop="formData.photo_receipt=null" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button></div>
+                                <div v-else class="aspect-square relative rounded-lg border-2 border-dashed border-orange-500/30 bg-orange-500/5 flex flex-col items-center justify-center cursor-pointer hover:border-orange-400 transition"><input type="file" accept="image/*" @change="e=>handleCam(e,'photo_receipt')" class="absolute inset-0 opacity-0 cursor-pointer z-10"><i class="fa-solid fa-camera text-orange-400 text-xl mb-1"></i><span class="text-[9px] text-orange-400 font-bold">Upload</span></div>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <div class="text-[9px] font-bold text-center uppercase" :class="formData.photo_pump?'text-green-400':'text-orange-400'">{{ formData.is_internal?'①':'②' }} Pump / 油机</div>
+                                <div v-if="formData.photo_pump" class="relative aspect-square rounded-lg overflow-hidden border border-green-500/30 cursor-zoom-in" @click="previewPhoto(formData.photo_pump)"><img :src="resolvePhotoSrc(formData.photo_pump)" class="w-full h-full object-cover"><button @click.stop="formData.photo_pump=null" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button></div>
+                                <div v-else class="aspect-square relative rounded-lg border-2 border-dashed border-orange-500/30 bg-orange-500/5 flex flex-col items-center justify-center cursor-pointer hover:border-orange-400 transition"><input type="file" accept="image/*" @change="e=>handleCam(e,'photo_pump')" class="absolute inset-0 opacity-0 cursor-pointer z-10"><i class="fa-solid fa-camera text-orange-400 text-xl mb-1"></i><span class="text-[9px] text-orange-400 font-bold">Upload</span></div>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <div class="text-[9px] font-bold text-center uppercase" :class="formData.photo_odometer?'text-green-400':'text-orange-400'">{{ formData.is_internal?'②':'③' }} Odometer / 里程</div>
+                                <div v-if="formData.photo_odometer" class="relative aspect-square rounded-lg overflow-hidden border border-green-500/30 cursor-zoom-in" @click="previewPhoto(formData.photo_odometer)"><img :src="resolvePhotoSrc(formData.photo_odometer)" class="w-full h-full object-cover"><button @click.stop="formData.photo_odometer=null" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button></div>
+                                <div v-else class="aspect-square relative rounded-lg border-2 border-dashed border-orange-500/30 bg-orange-500/5 flex flex-col items-center justify-center cursor-pointer hover:border-orange-400 transition"><input type="file" accept="image/*" @change="e=>handleCam(e,'photo_odometer')" class="absolute inset-0 opacity-0 cursor-pointer z-10"><i class="fa-solid fa-camera text-orange-400 text-xl mb-1"></i><span class="text-[9px] text-orange-400 font-bold">Upload</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else-if="modalType==='task_config'" class="space-y-4">
+                    <div class="bg-white/5 p-3 rounded-lg border border-white/10"><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5 ml-1">Frequency / 频率</label>
+                        <select v-model="formData.frequency" class="kmc-input"><option value="daily">Daily Routine / 每日例行</option><option value="one_time">One-Time / 单次工单</option></select></div>
+                    <div class="merged-input-group">
+                        <div class="relative group"><div class="px-4 pt-3 flex justify-between items-center"><label class="text-[10px] font-bold text-kmc-muted uppercase">Task Name / 任务名 *</label><div class="ai-btn-inline" @click="translate('title_en')" title="Translate"><i v-if="translating==='title_en'" class="fa-solid fa-circle-notch fa-spin text-xs text-emerald-400"></i><i v-else class="fa-solid fa-wand-magic-sparkles text-xs"></i></div></div>
+                        <input v-model="formData.title_en" type="text" class="w-full bg-transparent border-none text-white px-4 py-2 font-bold text-base focus:ring-0 placeholder-gray-600" placeholder="e.g.: Check Tire Pressure / 检查胎压"></div>
+                        <div class="merged-input-divider"></div>
+                        <div class="relative group"><div class="px-4 pt-3 flex justify-between items-center"><label class="text-[10px] font-bold text-kmc-muted uppercase">Description / 详细描述 *</label><div class="ai-btn-inline" @click="translate('content')"><i v-if="translating==='content'" class="fa-solid fa-circle-notch fa-spin text-xs text-emerald-400"></i><i v-else class="fa-solid fa-wand-magic-sparkles text-xs"></i></div></div>
+                        <textarea v-model="formData.content" class="w-full bg-transparent border-none text-gray-300 px-4 py-2 h-16 resize-none focus:ring-0 placeholder-gray-600 text-sm" placeholder="Describe the task / 描述任务内容..."></textarea></div>
+                    </div>
+                    <div class="merged-input-group">
+                        <div class="relative group"><div class="px-4 pt-3 flex justify-between items-center"><label class="text-[10px] font-bold text-kmc-muted uppercase">Standards / 执行标准 *</label><div class="ai-btn-inline" @click="translate('standards')"><i v-if="translating==='standards'" class="fa-solid fa-circle-notch fa-spin text-xs text-emerald-400"></i><i v-else class="fa-solid fa-wand-magic-sparkles text-xs"></i></div></div>
+                        <textarea v-model="formData.standards" class="w-full bg-transparent border-none text-gray-300 px-4 py-2 h-20 resize-none focus:ring-0 placeholder-gray-600 text-sm" placeholder="Specific measurable standards / 具体可量化标准..."></textarea></div>
+                    </div>
+                    <div class="flex gap-4 p-3 bg-black/20 rounded-lg border border-white/5">
+                        <div class="flex items-center gap-2 cursor-pointer select-none" @click="formData.req_photo=!formData.req_photo"><div class="w-5 h-5 border rounded flex items-center justify-center transition-colors" :class="formData.req_photo?'bg-emerald-600 border-emerald-600':'border-gray-500 bg-transparent'"><i v-if="formData.req_photo" class="fa-solid fa-check text-xs text-white"></i></div><span class="text-xs text-gray-300">Require Photo / 强制拍照</span></div>
+                        <div class="flex items-center gap-2 cursor-pointer select-none" @click="formData.req_signature=!formData.req_signature"><div class="w-5 h-5 border rounded flex items-center justify-center transition-colors" :class="formData.req_signature?'bg-emerald-600 border-emerald-600':'border-gray-500 bg-transparent'"><i v-if="formData.req_signature" class="fa-solid fa-check text-xs text-white"></i></div><span class="text-xs text-gray-300">Require Signature / 强制签字</span></div>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold text-kmc-muted uppercase ml-1">Assign To / 指派给</label>
+                        <div v-if="formData.assigned_to && formData.assigned_to.length>0" class="flex flex-wrap gap-1.5 mb-1">
+                            <span v-for="sel in formData.assigned_to" :key="sel" class="bg-emerald-600/20 border border-emerald-600/50 text-emerald-400 text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1.5">{{ sel }}<button @click.stop="formData.assigned_to=formData.assigned_to.filter(i=>i!==sel)" class="hover:text-white"><i class="fa-solid fa-times text-[9px]"></i></button></span>
+                        </div>
+                        <div class="max-h-36 overflow-y-auto border border-kmc-border rounded-lg p-1 bg-black/20 custom-scrollbar">
+                            <label v-for="opt in modalFields.assigned_to&&modalFields.assigned_to.options||[]" :key="opt.val" class="flex items-center gap-3 p-2.5 hover:bg-white/5 rounded cursor-pointer transition">
+                                <input type="checkbox" :value="opt.val" v-model="formData.assigned_to" class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-emerald-600">
+                                <span class="text-xs text-gray-300 font-medium">{{ opt.label }}</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else class="space-y-4">
+                    <div v-for="(field,key) in modalFields" :key="key">
+                        <div v-if="!field.showIf||field.showIf(formData)">
+                            <div class="flex justify-between items-end mb-1.5 ml-1">
+                                <label class="block text-[10px] font-bold text-kmc-muted uppercase">{{ field.label }}</label>
+                            </div>
+                            <div class="relative group" v-if="['text','textarea','editable_select','number','date'].includes(field.type)">
+                                <div v-if="field.translate" class="ai-btn" @click="translate(key)"><i v-if="translating===key" class="fa-solid fa-circle-notch fa-spin text-emerald-400"></i><i v-else class="fa-solid fa-wand-magic-sparkles"></i></div>
+                                <div v-if="field.locked!==undefined && !field.alwaysLocked" class="input-lock-btn" @click="toggleFieldLock(key)"><i class="fa-solid" :class="field.locked?'fa-pen-to-square':'fa-unlock'"></i></div>
+                                <template v-if="field.type==='editable_select'"><input v-model="formData[key]" :list="'list-'+key" class="kmc-input pr-10" :disabled="field.locked" :placeholder="field.ph||''"><datalist :id="'list-'+key"><option v-for="opt in field.options" :key="opt.val" :value="opt.val">{{ opt.label }}</option></datalist></template>
+                                <template v-else-if="field.type==='textarea'"><textarea v-model="formData[key]" class="kmc-input h-20 pr-10 resize-none" :disabled="field.locked" :placeholder="field.ph||''"></textarea></template>
+                                <template v-else><input v-model="formData[key]" :type="field.type" class="kmc-input pr-10" :disabled="field.locked" :placeholder="field.ph||''"></template>
+                            </div>
+                            <select v-else-if="field.type==='select'" v-model="formData[key]" class="kmc-input" :disabled="field.disabled"><option v-for="opt in field.options" :key="opt.val" :value="opt.val">{{ opt.label }}</option></select>
+                            <input v-else-if="['time','datetime-local'].includes(field.type)" :type="field.type" v-model="formData[key]" class="kmc-input">
+                            <div v-else-if="field.type==='camera'">
+                                <p v-if="field.note" class="text-[10px] text-orange-400 mb-2 flex items-center gap-1"><i class="fa-solid fa-circle-info"></i> {{ field.note }}</p>
+                                <div class="photo-grid">
+                                    <div v-for="(p,idx) in formData[key]" :key="idx" class="photo-item group" @click.stop="previewPhoto(p)">
+                                        <img :src="resolvePhotoSrc(p)" class="w-full h-full object-cover">
+                                        <span class="photo-sync-badge" :class="p.startsWith('idb__')?'bg-yellow-500/80 text-black':'bg-green-500/80 text-white'">{{ p.startsWith('idb__')?'LOCAL':'CLOUD' }}</span>
+                                        <div class="photo-del-btn" @click.stop="removePhoto(key,idx)"><i class="fa-solid fa-times"></i></div>
+                                    </div>
+                                    <div class="photo-add-btn"><input type="file" accept="image/*" :capture="field.allowAlbum ? undefined : getCaptureMode" @change="e=>handleCam(e,key)" class="absolute inset-0 opacity-0 cursor-pointer z-10"><i class="fa-solid fa-camera text-2xl mb-1"></i><div class="text-[9px] uppercase font-bold">Add Photo</div></div>
+                                </div>
+                            </div>
+                            <div v-else-if="field.type==='signature_pad'">
+                                <div class="sig-wrapper">
+                                    <div class="sig-watermark"></div>
+                                    <div class="sig-tools">
+                                        <div class="tool-btn" :class="{active:sigPenColor==='#000'}" @click="sigPenColor='#000'"><div class="w-3 h-3 rounded-full bg-black"></div></div>
+                                        <div class="tool-btn" :class="{active:sigPenColor==='#0047AB'}" @click="sigPenColor='#0047AB'"><div class="w-3 h-3 rounded-full bg-blue-700"></div></div>
+                                        <div class="w-px bg-gray-300 h-4 my-auto"></div>
+                                        <div class="tool-btn" @click="clearSignature(key)"><i class="fa-solid fa-eraser"></i></div>
+                                        <div class="tool-btn" @click="openFullScreenSig(key)"><i class="fa-solid fa-expand"></i></div>
+                                    </div>
+                                    <canvas ref="sigCanvas" class="sig-canvas" @mousedown="startSign" @mousemove="drawSign" @mouseup="endSign" @mouseleave="endSign" @touchstart.prevent="startSign" @touchmove.prevent="drawSign" @touchend="endSign"></canvas>
+                                    <div v-if="formData[key]" class="absolute inset-0 z-[5] bg-white flex items-center justify-center pointer-events-none"><img :src="formData[key]" class="h-3/4 object-contain"></div>
+                                </div>
+                                <button v-if="!formData[key]" @click="saveSignature(key)" class="mt-2 w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold transition">Confirm / 确认签字</button>
+                                <button v-else @click="clearSignature(key)" class="mt-2 w-full py-2 bg-transparent border border-gray-600 text-gray-400 hover:text-white rounded text-xs transition">Re-sign / 重签</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-5 pt-3 border-t border-white/5 flex gap-3 sticky bottom-0 bg-black/80 backdrop-blur-xl">
+                <button @click="showModal=false" class="kmc-btn bg-transparent border border-kmc-border text-kmc-muted hover:text-white flex-1 py-3 text-xs">Cancel / 取消</button>
+                <button @click="submitForm" :disabled="isSaveLocked.locked||isSubmitting" class="kmc-btn primary text-white flex-1 py-3 text-xs">
+                    <i v-if="isSaveLocked.locked" class="fa-solid fa-lock mr-1.5 text-[10px]"></i>
+                    <i v-else-if="isSubmitting" class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>
+                    {{ isSaveLocked.msg }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showResetModal" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
+        <div class="bg-[#0f0f12] border border-red-500/20 p-6 rounded-xl w-full max-w-sm shadow-2xl text-center">
+            <i class="fa-solid fa-triangle-exclamation text-4xl text-red-500 mb-3"></i>
+            <h3 class="font-bold text-white text-base mb-1">Clear Cache / 清空本地缓存</h3>
+            <p class="text-xs text-gray-400 mb-4">Enter current password to confirm / 请输入当前密码确认</p>
+            <input v-model="resetPassword" type="password" @keyup.enter="confirmFactoryReset" class="kmc-input mb-5 text-center tracking-widest" placeholder="••••••" autofocus>
+            <div class="flex gap-3">
+                <button @click="showResetModal=false; resetPassword=''" class="flex-1 py-2.5 bg-transparent border border-white/10 text-kmc-muted hover:text-white rounded-lg text-xs font-bold transition">Cancel / 取消</button>
+                <button @click="confirmFactoryReset" class="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold transition">Confirm / 确认</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="isSigFullScreen" class="fs-sig-modal text-gray-800">
+        <div class="p-4 border-b flex justify-between items-center bg-white">
+            <h3 class="font-bold text-lg"><i class="fa-solid fa-signature mr-2 text-emerald-600"></i>Sign Below / 请在下方签字</h3>
+            <div class="flex gap-2">
+                <div class="flex gap-1.5 bg-gray-100 p-1 rounded-lg mr-2">
+                    <div class="w-8 h-8 rounded flex items-center justify-center cursor-pointer" :class="{'bg-white shadow':sigPenColor==='#000'}" @click="sigPenColor='#000'"><div class="w-4 h-4 bg-black rounded-full"></div></div>
+                    <div class="w-8 h-8 rounded flex items-center justify-center cursor-pointer" :class="{'bg-white shadow':sigPenColor==='#0047AB'}" @click="sigPenColor='#0047AB'"><div class="w-4 h-4 bg-blue-700 rounded-full"></div></div>
+                </div>
+                <button @click="clearFullScreenSig" class="px-3 py-1.5 bg-gray-100 text-gray-600 rounded text-sm hover:bg-gray-200 transition">Clear / 清除</button>
+                <button @click="isSigFullScreen=false" class="px-3 py-1.5 text-red-500 text-sm hover:bg-red-50 rounded transition">Cancel / 取消</button>
+                <button @click="saveFullScreenSig" class="px-4 py-1.5 bg-emerald-600 text-white rounded text-sm font-bold shadow hover:bg-emerald-500 transition">Done / 完成</button>
+            </div>
+        </div>
+        <div class="flex-1 relative bg-white">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none"><span class="text-6xl font-bold text-gray-200 rotate-[-15deg]">SIGNATURE</span></div>
+            <canvas ref="fullSigCanvas" class="w-full h-full block relative z-10" @mousedown="startSign" @mousemove="drawSign" @mouseup="endSign" @touchstart.prevent="startSign" @touchmove.prevent="drawSign" @touchend="endSign"></canvas>
+        </div>
+    </div>
+
+    <div v-if="previewImage" class="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-4 cursor-zoom-out" @click="previewImage=null">
+        <img :src="previewImageSrc" class="max-w-full max-h-full object-contain rounded shadow-2xl">
+        <div class="absolute top-5 right-5 text-white/40 text-xs uppercase tracking-widest pointer-events-none">Click to close / 点击关闭</div>
+        <div v-if="previewImage && previewImage.startsWith('idb__')" class="absolute bottom-5 left-1/2 -translate-x-1/2 text-yellow-400 text-[10px] bg-black/60 px-3 py-1 rounded-full">
+            <i class="fa-solid fa-hard-drive mr-1"></i>Local Storage – Will sync when online / 本地存储，上线后自动同步
+        </div>
+    </div>
+
+    <div v-if="vehicleGallery.active" @touchstart="onGalleryTouchStart" @touchend="onGalleryTouchEnd"
+         style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:9999;background:#000;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(10,10,10,.95);flex-shrink:0;">
+            <div style="display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:13px;"><i class="fa-solid fa-images" style="color:#34d399"></i> Vehicle Photos <span style="color:#6b7280;font-weight:400;font-size:11px;margin-left:4px">{{ vehicleGallery.index+1 }} / {{ vehicleGallery.images.length }}</span></div>
+            <button @click="vehicleGallery.active=false" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:8px">
+            <button v-if="vehicleGallery.images.length>1" @click.stop="vehicleGallery.index=(vehicleGallery.index-1+vehicleGallery.images.length)%vehicleGallery.images.length" style="position:absolute;left:8px;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);color:#fff;cursor:pointer"><i class="fa-solid fa-chevron-left"></i></button>
+            <img :src="galleryCurrentSrc" :key="vehicleGallery.index" @click.stop="previewImage=vehicleGallery.images[vehicleGallery.index]" style="max-width:calc(100% - 100px);max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.9);cursor:zoom-in">
+            <button v-if="vehicleGallery.images.length>1" @click.stop="vehicleGallery.index=(vehicleGallery.index+1)%vehicleGallery.images.length" style="position:absolute;right:8px;z-index:3;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);color:#fff;cursor:pointer"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <div v-if="vehicleGallery.images.length>1" style="flex-shrink:0;border-top:1px solid rgba(255,255,255,.08);background:rgba(10,10,10,.95);padding:8px;display:flex;gap:6px;overflow-x:auto;justify-content:center">
+            <div v-for="(img,idx) in vehicleGallery.images" :key="idx" @click="vehicleGallery.index=idx" :style="'width:52px;height:52px;flex-shrink:0;border-radius:6px;overflow:hidden;cursor:pointer;border:2px solid '+(vehicleGallery.index===idx?'#34d399':'rgba(255,255,255,.08)')+';opacity:'+(vehicleGallery.index===idx?'1':'0.5')"><img :src="resolvePhotoSrc(img)" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+        </div>
+    </div>
+
+    <div v-if="showProfileModal" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in">
+        <div class="bg-[#0f0f12] border border-kmc-border p-6 rounded-2xl w-full max-w-sm mx-4 shadow-2xl">
+            <h3 class="font-bold text-white mb-5 flex items-center gap-2"><i class="fa-solid fa-user-circle text-emerald-400"></i> Profile Settings / 个人设置</h3>
+            <div class="space-y-4">
+                <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5">Name / 姓名</label><input v-model="profileForm.name" class="kmc-input" :disabled="currentUser.role!=='01'" :placeholder="currentUser.name"></div>
+                <div><label class="block text-[10px] font-bold text-kmc-muted uppercase mb-1.5">New Password / 新密码</label><input v-model="profileForm.password" class="kmc-input" type="password" placeholder="Min 4 chars / 至少4位"></div>
+                <div v-if="currentUser.role==='01'" class="pt-2 border-t border-white/10">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] font-bold text-kmc-muted uppercase">Allow Staff Album / 允许全员相册</label>
+                        <div class="relative inline-block w-8 h-4 select-none"><input type="checkbox" v-model="allowStaffGallery" class="toggle-checkbox absolute block w-4 h-4 rounded-full bg-white border-4 appearance-none cursor-pointer"/><label class="toggle-label block overflow-hidden h-4 rounded-full" :class="allowStaffGallery?'bg-emerald-500':'bg-gray-700'"></label></div>
+                    </div>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button @click="showProfileModal=false" class="kmc-btn bg-transparent border border-white/10 text-kmc-muted flex-1 py-2.5 text-xs hover:text-white">Cancel / 取消</button>
+                    <button @click="updateProfile" class="kmc-btn bg-emerald-600 text-white flex-1 py-2.5 text-xs hover:bg-emerald-500">Update / 更新</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="showPdfModal" class="fixed inset-0 z-[80] bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-[#525252] w-full max-w-5xl h-[97vh] rounded-xl flex flex-col shadow-2xl overflow-hidden border border-white/10">
+            <div class="bg-[#333] px-5 py-3 flex justify-between items-center border-b border-white/10 shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-white font-bold text-xs uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-print text-emerald-400"></i> Print Preview / 打印预览</span>
+                    <span class="text-[10px] text-gray-400">A4 Portrait · White Background</span>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="showPdfModal=false" class="px-4 py-2 rounded text-xs text-gray-300 hover:text-white hover:bg-white/10 transition">Close / 关闭</button>
+                    <button @click="downloadPDF" :disabled="isPdfGenerating" class="px-5 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow flex items-center gap-2 transition">
+                        <i v-if="isPdfGenerating" class="fa-solid fa-spinner fa-spin"></i>
+                        <i v-else class="fa-solid fa-file-pdf"></i>
+                        {{ isPdfGenerating ? 'Generating... / 生成中' : 'Download PDF' }}
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto bg-[#525252] p-4 sm:p-8 flex justify-center">
+                <div id="pdf-report" class="bg-white text-black w-full max-w-[210mm] min-h-[297mm] shadow-2xl p-[12mm] sm:p-[15mm] box-border" style="font-family:'Inter',Arial,sans-serif">
+                    <div v-html="pdfContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="text/x-template" id="tmpl-dashboard">
+<div class="space-y-5 animate-fade-in">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" v-if="!isStaff">
+        <div class="kmc-card p-4"><div class="text-[10px] text-kmc-muted uppercase font-bold flex justify-between mb-1">Fleet / 车队 <i class="fa-solid fa-truck text-emerald-500"></i></div><div class="text-3xl font-bold text-white">{{ $root.vehicles.length }}</div></div>
+        <div class="kmc-card p-4"><div class="text-[10px] text-kmc-muted uppercase font-bold flex justify-between mb-1">Staff / 人员 <i class="fa-solid fa-users text-green-500"></i></div><div class="text-3xl font-bold text-white">{{ $root.users.filter(u=>u.role&&u.role.startsWith('03')).length }}</div></div>
+        <div class="kmc-card p-4"><div class="text-[10px] text-kmc-muted uppercase font-bold flex justify-between mb-1">Total Fuel / 总油耗 <i class="fa-solid fa-gas-pump text-orange-500"></i></div><div class="text-2xl font-bold text-white mt-0.5">{{ $root.globalFuel.liters }}<span class="text-xs text-gray-400 ml-1">L</span></div></div>
+        <div class="kmc-card p-4"><div class="text-[10px] text-kmc-muted uppercase font-bold flex justify-between mb-1">Pending / 待审 <i class="fa-solid fa-clock text-yellow-500"></i></div><div class="text-3xl font-bold text-white">{{ $root.pendingReviews }}</div></div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" v-if="!isStaff">
+        <button @click="$root.openForm('shift_temp')" class="p-4 rounded-xl bg-gradient-to-br from-emerald-600/20 to-emerald-800/20 border border-emerald-500/30 hover:border-emerald-500 transition text-left group"><div class="w-9 h-9 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-2 group-hover:scale-110 transition"><i class="fa-solid fa-paper-plane text-sm"></i></div><div class="font-bold text-white text-xs">Dispatch / 调度</div></button>
+        <button @click="$root.openForm('fuel')"       class="p-4 rounded-xl bg-gradient-to-br from-orange-600/20 to-orange-800/20 border border-orange-500/30 hover:border-orange-500 transition text-left group"><div class="w-9 h-9 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-400 mb-2 group-hover:scale-110 transition"><i class="fa-solid fa-gas-pump text-sm"></i></div><div class="font-bold text-white text-xs">Log Fuel / 加油</div></button>
+        <button @click="$root.openForm('vehicle')"    class="p-4 rounded-xl bg-gradient-to-br from-teal-600/20 to-teal-800/20 border border-teal-500/30 hover:border-teal-500 transition text-left group"><div class="w-9 h-9 rounded-full bg-teal-500/20 flex items-center justify-center text-teal-400 mb-2 group-hover:scale-110 transition"><i class="fa-solid fa-bus text-sm"></i></div><div class="font-bold text-white text-xs">Add Vehicle / 加车</div></button>
+        <button @click="$root.openForm('staff')"      class="p-4 rounded-xl bg-gradient-to-br from-green-600/20 to-green-800/20 border border-green-500/30 hover:border-green-500 transition text-left group"><div class="w-9 h-9 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 mb-2 group-hover:scale-110 transition"><i class="fa-solid fa-user-plus text-sm"></i></div><div class="font-bold text-white text-xs">Add Staff / 加人</div></button>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" v-if="!isStaff">
+        <div class="lg:col-span-2 kmc-card p-5">
+            <h3 class="font-bold text-white mb-4 flex items-center gap-2 text-sm"><i class="fa-solid fa-tower-broadcast text-emerald-500"></i> Live Activity / 实时动态</h3>
+            <div class="space-y-3">
+                <div v-for="log in $root.recentLogs" :key="log.id" class="flex gap-3 items-start pb-3 border-b border-white/5 last:border-0 last:pb-0">
+                    <div class="mt-1.5 w-2 h-2 rounded-full shrink-0" :class="log.category==='fuel'?'bg-orange-500':'bg-emerald-500'"></div>
+                    <div><div class="text-[10px] text-kmc-muted mb-0.5">{{ new Date(log.timestamp).toLocaleString() }} • <span class="text-white font-bold">{{ log.user_name }}</span></div>
+                    <div class="text-xs text-gray-300"><span v-if="log.category==='fuel'">Fuel / 加油: <b>{{ log.liters }}L</b> - {{ $root.getPlate(log.entity_id) }}</span><span v-else>Task / 任务: <b>{{ log.title_en }}</b></span></div></div>
+                </div>
+                <div v-if="$root.recentLogs.length===0" class="text-center text-kmc-muted italic py-8 text-xs"><i class="fa-solid fa-inbox text-2xl mb-2 opacity-30 block"></i>No recent activities / 暂无动态</div>
+            </div>
+        </div>
+        <div class="space-y-4">
+            <div class="kmc-card p-4 border-l-4 border-l-yellow-500 bg-yellow-900/5">
+                <div class="text-xs font-bold text-yellow-400 uppercase tracking-widest mb-3">Attention / 需关注</div>
+                <div v-if="$root.pendingReviews>0" class="flex justify-between items-center mb-2"><span class="text-white text-xs">Pending Reviews / 待评审</span><span class="bg-yellow-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full">{{ $root.pendingReviews }}</span></div>
+                <div v-if="$root.maintenanceVehicles.length>0" class="flex justify-between items-center"><span class="text-white text-xs">In Maintenance / 维修中</span><span class="bg-orange-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full">{{ $root.maintenanceVehicles.length }}</span></div>
+                <div v-if="$root.pendingReviews===0&&$root.maintenanceVehicles.length===0" class="text-green-400 text-xs flex items-center gap-2"><i class="fa-solid fa-check-circle"></i> All Systems Good / 正常</div>
+            </div>
+            <div class="kmc-card p-4"><div class="text-[10px] font-bold text-kmc-muted uppercase mb-3">Today Shifts / 今日排班</div>
+                <div v-if="$root.todaysShifts.length===0" class="text-xs text-gray-500 italic">No shifts / 无排班</div>
+                <div v-else class="space-y-1.5"><div v-for="s in $root.todaysShifts.slice(0,4)" :key="s.id" class="flex justify-between text-xs"><span class="text-white font-mono">{{ s.start_time }}</span><span class="text-gray-400 truncate ml-2">{{ s.driver }}</span></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4" v-if="isStaff">
+        <div class="kmc-card p-5 text-center"><div class="text-[10px] text-kmc-muted uppercase font-bold">Tasks Done / 完成</div><div class="text-4xl font-bold text-white mt-2">{{ $root.myStats.total }}</div></div>
+        <div class="kmc-card p-5 text-center"><div class="text-[10px] text-green-500 uppercase font-bold">Excellence / 优秀率</div><div class="text-4xl font-bold text-green-400 mt-2">{{ $root.myStats.rate }}%</div></div>
+    </div>
+    <div v-if="isStaff" class="kmc-card p-5 border-l-4 border-l-emerald-500">
+        <h3 class="font-bold text-white mb-4 flex items-center gap-2 text-sm"><i class="fa-solid fa-calendar-day text-emerald-400"></i> My Pending Tasks / 我的待办</h3>
+        <div v-if="$root.myNextTasks.length===0" class="text-xs text-kmc-muted italic py-4 text-center">No tasks / 暂无</div>
+        <div v-for="t in $root.myNextTasks" :key="t.id" @click="$root.openTaskExec(t)" class="bg-black/20 border border-white/5 p-4 rounded-lg mb-2 flex justify-between items-center hover:bg-black/30 transition cursor-pointer">
+            <div><div class="font-bold text-white text-sm">{{ t.title_en }}</div><div class="text-[10px] text-kmc-muted">{{ t.content }}</div></div>
+            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 ml-2 shrink-0">Start →</span>
+        </div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-vehicles">
+<div>
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-3">
+        <h2 class="text-lg font-bold text-white">Fleet Management / 车辆管理</h2>
+        <div class="flex gap-2 w-full sm:w-auto">
+            <div class="relative flex-1 sm:w-56"><i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-500 text-xs"></i><input v-model="$root.searchQuery" class="kmc-input pl-8 py-2 text-xs" placeholder="Search plate / 搜索车牌..."></div>
+            <button v-if="!$root.isStaff" @click="$root.openForm('vehicle')" class="kmc-btn bg-green-600 text-white px-4 py-2 text-xs shrink-0 hover:bg-green-500"><i class="fa-solid fa-plus mr-1"></i> Add</button>
+        </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div v-for="v in $root.filteredVehicles" :key="v.id" class="kmc-card overflow-hidden group relative">
+            <div class="h-36 bg-black/40 relative flex items-center justify-center overflow-hidden cursor-pointer" @click="$root.openVehicleGallery(v)">
+                <i class="fa-solid fa-car text-5xl text-[#27272a] group-hover:text-[#3f3f46] transition absolute z-0"></i>
+                <img v-if="(v.archive_photos||[]).length>0" 
+                     :src="$root.resolvePhotoSrc(v.archive_photos[0])" 
+                     class="w-full h-full object-cover transition duration-700 group-hover:scale-110 relative z-10"
+                     @error="$event.target.style.opacity='0'" 
+                     @load="$event.target.style.opacity='1'">
+                <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur text-[10px] font-bold uppercase flex items-center gap-1 z-20" :class="v.status==='Active'?'text-green-400':v.status==='Maintenance'?'text-orange-400':'text-red-400'"><span class="w-1.5 h-1.5 rounded-full" :class="v.status==='Active'?'bg-green-400':v.status==='Maintenance'?'bg-orange-400':'bg-red-400'"></span>{{ v.status==='Active'?'Active/运营':v.status==='Maintenance'?'Maint/维修':'Scraped/报废' }}</div>
+            </div>
+            <div class="p-4">
+                <h3 class="font-bold text-white text-base tracking-tight">{{ v.plate }}</h3>
+                <p class="text-[10px] text-kmc-muted uppercase tracking-wider mb-1">{{ v.model }} • {{ v.mileage }} KM</p>
+                <p class="text-[10px] text-gray-500 mb-3" v-if="v.responsible"><i class="fa-solid fa-user-shield mr-1"></i>{{ v.responsible }}</p>
+                <div class="flex gap-2">
+                    <button @click="$root.openForm('vehicle',v)" class="flex-1 py-2 rounded bg-white/5 text-[10px] font-bold hover:bg-emerald-500/10 hover:text-emerald-400 transition border border-white/5 active:scale-95">{{ $root.isStaff?'View / 查看':'Manage / 管理' }}</button>
+                    <button v-if="!$root.isStaff||$root.currentUser.role==='01'" @click="$root.deleteItem('vehicles',v.id)" class="px-3 py-2 rounded bg-white/5 text-[10px] hover:bg-red-500/10 hover:text-red-400 transition border border-white/5 active:scale-95"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            </div>
+        </div>
+        <div v-if="$root.filteredVehicles.length===0" class="col-span-full text-center py-10 text-gray-500 text-xs bg-white/5 rounded-xl border border-dashed border-white/10"><i class="fa-solid fa-car-side text-3xl mb-2 opacity-30 block"></i>No vehicles / 暂无车辆</div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-staff">
+<div>
+    <div class="flex justify-between items-center mb-5"><h2 class="text-lg font-bold text-white">Staff / 人员管理</h2><button v-if="$root.currentUser.role!=='03'" @click="$root.openForm('staff')" class="kmc-btn bg-green-600 text-white px-4 py-2 text-xs hover:bg-green-500"><i class="fa-solid fa-plus mr-1"></i> Add</button></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div v-for="u in $root.users" :key="u.id" class="kmc-card p-4 flex items-center justify-between group">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-700/40 to-emerald-900/40 flex items-center justify-center font-bold text-sm text-emerald-300 border border-emerald-700/30">{{ (u.name||'?').charAt(0).toUpperCase() }}</div>
+                <div><div class="font-bold text-white text-sm">{{ u.name }}</div><div class="text-[10px] text-kmc-muted uppercase">{{ u.role==='01'?'Director/总监':u.role==='02'?'Manager/经理':'Staff/员工' }}</div></div>
+            </div>
+            <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition" v-if="$root.currentUser.role==='01'||($root.currentUser.role==='02'&&u.role&&u.role.startsWith('03'))">
+                <button @click="$root.openForm('staff',u)" class="text-emerald-400 hover:scale-110 transition w-8 h-8 flex items-center justify-center rounded hover:bg-white/5"><i class="fa-solid fa-pen text-xs"></i></button>
+                <button @click="$root.deleteItem('app_users',u.id)" class="text-red-500 hover:scale-110 transition w-8 h-8 flex items-center justify-center rounded hover:bg-white/5"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-fuel">
+<div class="space-y-5">
+    <div class="flex justify-between items-center"><h2 class="text-lg font-bold text-white">Fuel Logs / 加油记录</h2><button @click="$root.openForm('fuel')" class="kmc-btn bg-orange-600 text-white px-4 py-2 text-xs hover:bg-orange-500 active:scale-95"><i class="fa-solid fa-gas-pump mr-1.5"></i> Add Entry</button></div>
+    <div class="grid grid-cols-2 gap-4" v-if="!$root.isStaff">
+        <div class="bg-orange-900/20 border border-orange-500/30 p-4 rounded-xl"><div class="text-[10px] text-orange-400 font-bold uppercase mb-1">Total / 总油量</div><div class="text-2xl font-bold text-white">{{ $root.globalFuel.liters }} L</div></div>
+        <div class="bg-green-900/20 border border-green-500/30 p-4 rounded-xl"><div class="text-[10px] text-green-400 font-bold uppercase mb-1">Total Cost / 总费用</div><div class="text-2xl font-bold text-white">$ {{ totalCost }}</div></div>
+    </div>
+    <div class="relative"><i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-500 text-xs"></i><input v-model="searchTerm" class="kmc-input pl-8 py-2 text-xs" placeholder="Filter by plate / 按车牌筛选..."></div>
+    <div class="space-y-2">
+        <div v-for="log in pagedLogs" :key="log.id" class="kmc-card p-4 flex justify-between items-center group">
+            <div class="flex gap-3 items-center">
+                <div class="w-9 h-9 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-500 shrink-0"><i class="fa-solid fa-gas-pump text-sm"></i></div>
+                <div>
+                    <div class="font-bold text-white text-sm">{{ $root.getPlate(log.entity_id) }} <span v-if="log.handler" class="text-[10px] text-gray-500 bg-gray-800 px-1.5 rounded ml-1">{{ log.handler }}</span><span v-if="log.is_internal" class="text-[9px] text-emerald-300 bg-emerald-900/50 border border-emerald-500/50 px-1.5 py-0.5 rounded ml-1 uppercase">INTERNAL</span></div>
+                    <div class="text-[10px] text-kmc-muted">{{ new Date(log.timestamp).toLocaleString() }} • {{ log.user_name }}</div>
+                    <div v-if="log.fuelEconomy>0" class="text-[10px] mt-0.5" :class="log.fuelEconomy>15?'text-red-400':log.fuelEconomy>10?'text-yellow-400':'text-green-400'"><i class="fa-solid fa-gauge-simple-high mr-1"></i>{{ log.fuelEconomy }} L/100km</div>
+                </div>
+            </div>
+            <div class="text-right flex flex-col items-end gap-0.5 ml-2">
+                <div class="font-bold text-white text-sm">{{ log.liters }} L</div>
+                <div class="text-xs text-green-400 font-mono" v-if="log.price&&!log.is_internal&&!$root.isStaff">$ {{ log.price }}</div>
+                <div class="flex gap-1 mt-1 opacity-0 group-hover:opacity-100 transition" v-if="$root.currentUser.role==='01'">
+                    <button @click="$root.deleteItem('app_logs',log.id)" class="w-7 h-7 flex items-center justify-center rounded bg-red-500/10 hover:bg-red-500/30 text-red-400 transition"><i class="fa-solid fa-trash text-[10px]"></i></button>
+                </div>
+            </div>
+        </div>
+        <div v-if="filteredLogs.length===0" class="text-center text-gray-500 py-8 text-xs">No records / 暂无记录</div>
+    </div>
+    <div v-if="totalPages>1" class="flex items-center justify-center gap-1.5 pt-2 flex-wrap">
+        <button class="pager-btn" :disabled="currentPage===1" @click="currentPage=1"><i class="fa-solid fa-angles-left text-[10px]"></i></button>
+        <button class="pager-btn" :disabled="currentPage===1" @click="currentPage--"><i class="fa-solid fa-angle-left text-[10px]"></i></button>
+        <button v-for="p in pageRange" :key="p" class="pager-btn" :class="{active:p===currentPage}" @click="currentPage=p">{{ p }}</button>
+        <button class="pager-btn" :disabled="currentPage===totalPages" @click="currentPage++"><i class="fa-solid fa-angle-right text-[10px]"></i></button>
+        <button class="pager-btn" :disabled="currentPage===totalPages" @click="currentPage=totalPages"><i class="fa-solid fa-angles-right text-[10px]"></i></button>
+        <span class="text-[10px] text-gray-500 ml-1">{{ filteredLogs.length }} total</span>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-tasks">
+<div class="space-y-5">
+    <div class="flex justify-between items-center"><h2 class="text-lg font-bold text-white">Task Config / 任务配置</h2><button v-if="!$root.isStaff" @click="$root.openForm('task_config')" class="kmc-btn bg-emerald-600 text-white px-4 py-2 text-xs hover:bg-emerald-500"><i class="fa-solid fa-plus mr-1"></i> New Task</button></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div v-for="t in $root.tasks" :key="t.id" class="kmc-card p-5 relative group hover:border-emerald-500/40 transition flex flex-col">
+            <div class="absolute top-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition z-10" v-if="!$root.isStaff">
+                <button @click="$root.openForm('task_config',t)" class="w-8 h-8 rounded bg-white/5 hover:bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i class="fa-solid fa-pen text-xs"></i></button>
+                <button @click="$root.deleteItem('task_configs',t.id)" class="w-8 h-8 rounded bg-white/5 hover:bg-red-500/20 text-red-400 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>
+            </div>
+            <div class="mb-2 pr-16"><div class="font-bold text-base text-white">{{ t.title_en }}</div><div class="text-[10px] text-emerald-400 font-mono mt-0.5" v-if="t.assigned_to">↳ {{ $root.formatAssignee(t.assigned_to) }}</div></div>
+            <div class="text-xs text-gray-400 line-clamp-2 mb-3 flex-1">{{ t.content }}</div>
+            <div class="flex gap-1.5 text-[10px] uppercase font-bold mb-3 flex-wrap">
+                <span :class="t.frequency==='one_time'?'bg-purple-900/30 text-purple-400 border-purple-500/20':'bg-emerald-900/30 text-emerald-400 border-emerald-500/20'" class="px-2 py-0.5 rounded border">{{ t.frequency==='one_time'?'ONE-TIME':'DAILY' }}</span>
+                <span v-if="t.req_photo" class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded border border-white/5"><i class="fa-solid fa-camera mr-1"></i>Photo</span>
+                <span v-if="t.req_signature" class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded border border-white/5"><i class="fa-solid fa-signature mr-1"></i>Sign</span>
+            </div>
+            <div v-if="!$root.isStaff && t.frequency!=='one_time' && $root.getTaskProgress(t)" class="mt-auto pt-3 border-t border-white/5">
+                <div class="flex justify-between items-center mb-1"><span class="text-[10px] text-kmc-muted uppercase font-bold">Today / 今日</span><span class="text-xs font-mono font-bold" :class="$root.getTaskProgress(t).percent===100?'text-green-400':'text-emerald-400'">{{ $root.getTaskProgress(t).doneCount }}/{{ $root.getTaskProgress(t).total }}</span></div>
+                <div class="w-full bg-gray-700/50 rounded-full h-1.5"><div class="h-full rounded-full transition-all duration-500" :class="$root.getTaskProgress(t).percent===100?'bg-green-500':'bg-emerald-500'" :style="{width:$root.getTaskProgress(t).percent+'%'}"></div></div>
+            </div>
+        </div>
+        <div v-if="$root.tasks.length===0" class="col-span-full text-center py-10 text-gray-500 text-xs bg-white/5 rounded-xl border border-dashed border-white/10"><i class="fa-solid fa-clipboard-list text-3xl mb-2 opacity-30 block"></i>No tasks configured / 暂无任务</div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-reports">
+<div class="space-y-5">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <h2 class="text-lg font-bold text-white">Task Reviews / 任务评审</h2>
+        <div class="flex bg-black/40 rounded-lg p-1">
+            <button @click="activeTab='pending';currentPage=1" :class="activeTab==='pending'?'bg-emerald-600 text-white shadow':'text-kmc-muted hover:text-white'" class="px-4 py-1.5 rounded text-xs font-bold transition">Pending / 待审 <span v-if="$root.pendingReviews>0" class="ml-1 px-1.5 rounded-full bg-white text-emerald-600 text-[9px]">{{ $root.pendingReviews }}</span></button>
+            <button @click="activeTab='history';currentPage=1" :class="activeTab==='history'?'bg-emerald-600 text-white shadow':'text-kmc-muted hover:text-white'" class="px-4 py-1.5 rounded text-xs font-bold transition">History / 历史</button>
+        </div>
+    </div>
+    <div v-if="activeTab==='history'" class="bg-black/30 border border-white/5 p-4 rounded-xl">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">Status / 状态</label><select v-model="historyFilter.status" @change="currentPage=1" class="kmc-input py-2 text-xs"><option value="">All</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">Driver / 人员</label><select v-model="historyFilter.driver" @change="currentPage=1" class="kmc-input py-2 text-xs"><option value="">All</option><option v-for="u in $root.users.filter(x=>x.role&&x.role.startsWith('03'))" :key="u.id" :value="u.name">{{ u.name }}</option></select></div>
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">Date / 日期</label><input type="date" v-model="historyFilter.date" @change="currentPage=1" class="kmc-input py-2 text-xs"></div>
+        </div>
+        <div class="text-right mt-2"><button @click="historyFilter={status:'',driver:'',date:''};currentPage=1" class="text-[10px] text-kmc-muted hover:text-white underline mr-3">Reset / 重置</button><span class="text-[10px] text-gray-500">{{ historyLogs.length }} records</span></div>
+    </div>
+    <div v-for="log in pagedLogs" :key="log.id" class="kmc-card overflow-hidden animate-fade-in">
+        <div class="p-4 border-b border-white/5 flex justify-between items-start bg-black/20">
+            <div><div class="font-bold text-white text-sm">{{ log.title_en }}</div><div class="text-[10px] text-kmc-muted mt-0.5"><i class="fa-regular fa-clock mr-1"></i>{{ new Date(log.timestamp).toLocaleString() }} • <span class="text-emerald-400 font-bold">{{ log.user_name }}</span></div></div>
+            <div v-if="log.rating" :class="log.rating==='green'?'bg-green-500/20 text-green-400 border-green-500/30':'bg-red-500/20 text-red-400 border-red-500/30'" class="px-3 py-1 rounded text-[10px] font-bold uppercase border ml-2 shrink-0">{{ log.rating==='green'?'✓ Passed':'✗ Rejected' }}</div>
+            <div v-else class="px-3 py-1 rounded text-[10px] font-bold uppercase bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 animate-pulse ml-2 shrink-0">⏳ Pending</div>
+        </div>
+        <div class="p-4 space-y-3">
+            <div v-if="log.content" class="text-sm text-gray-300 bg-white/5 p-3 rounded border border-white/5">{{ log.content }}</div>
+            <div v-if="log.rating==='red'&&log.feedback" class="bg-red-500/10 border border-red-500/20 p-3 rounded text-xs text-red-300"><i class="fa-solid fa-circle-exclamation mr-1"></i><b>Reason:</b> {{ log.feedback }}</div>
+            <div v-if="log.photos&&log.photos.length" class="flex gap-2 overflow-x-auto pb-1">
+                <div v-for="(p,idx) in log.photos" :key="idx" class="w-18 h-18 shrink-0 rounded-lg overflow-hidden border border-white/10 cursor-zoom-in" style="width:72px;height:72px" @click="$root.previewPhoto(p)">
+                    <img :src="$root.resolvePhotoSrc(p)" class="w-full h-full object-cover">
+                </div>
+            </div>
+            <div v-if="log.signature" class="border border-white/10 bg-white rounded p-2 max-w-[180px]"><img :src="log.signature" class="w-full h-14 object-contain filter invert"></div>
+            <div v-if="!log.rating&&!$root.isStaff" class="flex gap-2 pt-2 border-t border-white/5">
+                <button @click="$root.approveLog(log)" class="flex-1 py-2.5 bg-green-600 hover:bg-green-500 text-white rounded text-xs font-bold transition active:scale-95"><i class="fa-solid fa-check mr-1"></i> Approve / 通过</button>
+                <button @click="openReject(log)" class="flex-1 py-2.5 bg-red-900/50 hover:bg-red-900 border border-red-500/30 text-red-300 rounded text-xs font-bold transition active:scale-95"><i class="fa-solid fa-xmark mr-1"></i> Reject / 驳回</button>
+                <button v-if="$root.currentUser.role==='01'" @click="$root.deleteItem('app_logs',log.id)" class="px-3 py-2.5 border border-red-500/20 text-red-400 hover:bg-red-500/10 rounded text-xs transition"><i class="fa-solid fa-trash"></i></button>
+            </div>
+            <div v-else-if="log.rating&&!$root.isStaff" class="pt-2 border-t border-white/5 flex items-center justify-between">
+                <button @click="$root.undoLog(log)" class="text-xs text-kmc-muted hover:text-white underline"><i class="fa-solid fa-rotate-left mr-1"></i>Re-evaluate / 重判</button>
+                <button v-if="$root.currentUser.role==='01'" @click="$root.deleteItem('app_logs',log.id)" class="text-xs text-red-400 hover:text-red-300"><i class="fa-solid fa-trash mr-1"></i>Delete</button>
+            </div>
+        </div>
+    </div>
+    <div v-if="displayLogs.length===0" class="text-center text-gray-500 italic py-10 bg-white/5 rounded-xl border border-dashed border-white/10 text-xs"><i class="fa-solid fa-inbox text-3xl mb-2 opacity-30 block"></i>No records / 暂无记录</div>
+    <div v-if="totalPages>1" class="flex items-center justify-center gap-1.5 pt-2 flex-wrap">
+        <button class="pager-btn" :disabled="currentPage===1" @click="currentPage=1"><i class="fa-solid fa-angles-left text-[10px]"></i></button>
+        <button class="pager-btn" :disabled="currentPage===1" @click="currentPage--"><i class="fa-solid fa-angle-left text-[10px]"></i></button>
+        <button v-for="p in pageRange" :key="p" class="pager-btn" :class="{active:p===currentPage}" @click="currentPage=p">{{ p }}</button>
+        <button class="pager-btn" :disabled="currentPage===totalPages" @click="currentPage++"><i class="fa-solid fa-angle-right text-[10px]"></i></button>
+        <button class="pager-btn" :disabled="currentPage===totalPages" @click="currentPage=totalPages"><i class="fa-solid fa-angles-right text-[10px]"></i></button>
+    </div>
+    <div v-if="showRejectModal" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#0f0f12] border border-kmc-border p-5 rounded-xl w-full max-w-sm shadow-2xl animate-fade-in">
+            <h3 class="font-bold text-white mb-3 text-sm">Rejection Reason / 驳回理由 <span class="text-red-400 text-[10px] font-normal">(Required)</span></h3>
+            <div class="relative mb-4">
+                <textarea v-model="reason" class="kmc-input h-20 resize-none pr-10 text-sm" placeholder="Enter reason / 请输入驳回理由..."></textarea>
+                <div class="absolute right-2 bottom-2 w-8 h-8 rounded-lg flex items-center justify-center bg-white/5 hover:bg-emerald-500/20 text-gray-400 hover:text-emerald-400 cursor-pointer transition border border-white/5" @click="translateReason" title="Translate"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i></div>
+            </div>
+            <div class="flex gap-2">
+                <button @click="showRejectModal=false" class="flex-1 py-2 bg-transparent border border-white/10 text-kmc-muted hover:text-white rounded text-xs transition">Cancel</button>
+                <button @click="confirmReject($root)" :disabled="!reason.trim()" :class="reason.trim()?'bg-red-600 hover:bg-red-500':'bg-gray-700 opacity-50 cursor-not-allowed'" class="flex-1 py-2 text-white rounded text-xs font-bold transition">Confirm / 确认驳回</button>
+            </div>
+        </div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-statistics">
+<div class="space-y-5 h-full flex flex-col">
+    <div class="flex flex-col gap-4 p-4 rounded-xl border border-kmc-border sticky top-0 z-10 shadow-xl" style="background:#0d0d0f">
+        <div class="flex flex-wrap justify-between gap-3">
+            <div class="flex p-1 bg-black/40 rounded-lg">
+                <button @click="$root.statsTab='fuel'" :class="$root.statsTab==='fuel'?'bg-orange-600 text-white shadow':'text-kmc-muted hover:text-white'" class="px-5 py-2 rounded-md text-xs font-bold transition"><i class="fa-solid fa-gas-pump mr-1.5"></i>Fuel / 油耗</button>
+                <button @click="$root.statsTab='performance'" :class="$root.statsTab==='performance'?'bg-emerald-600 text-white shadow':'text-kmc-muted hover:text-white'" class="px-5 py-2 rounded-md text-xs font-bold transition"><i class="fa-solid fa-users-gear mr-1.5"></i>Performance / 绩效</button>
+            </div>
+            <div class="flex gap-2">
+                <button @click="$root.resetStatsFilters" class="kmc-btn bg-white/5 border border-white/10 text-kmc-muted hover:text-white py-2 px-3 text-xs"><i class="fa-solid fa-rotate-right mr-1"></i>Reset</button>
+                <button @click="openReport" class="kmc-btn bg-emerald-600 text-white shadow-lg py-2 px-4 text-xs hover:bg-emerald-500"><i class="fa-solid fa-print mr-1.5"></i>Preview & Export PDF</button>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-white/5 pt-3">
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">Start / 开始</label><input type="date" v-model="$root.statsFilters.start" class="kmc-input py-2 text-xs bg-black/30"></div>
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">End / 结束</label><input type="date" v-model="$root.statsFilters.end" class="kmc-input py-2 text-xs bg-black/30"></div>
+            <div class="flex flex-col gap-1" v-if="$root.statsTab==='fuel'"><label class="text-[9px] text-kmc-muted uppercase font-bold">Vehicle / 车辆</label><select v-model="$root.statsFilters.vehicle_id" class="kmc-input py-2 text-xs bg-black/30"><option value="">All</option><option v-for="v in $root.vehicles" :key="v.id" :value="v.id">{{ v.plate }}</option></select></div>
+            <div class="flex flex-col gap-1" v-if="$root.statsTab==='performance'"><label class="text-[9px] text-kmc-muted uppercase font-bold">Status / 状态</label><select v-model="$root.statsFilters.status" class="kmc-input py-2 text-xs bg-black/30"><option value="">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>
+            <div class="flex flex-col gap-1"><label class="text-[9px] text-kmc-muted uppercase font-bold">Driver / 司机</label><select v-model="$root.statsFilters.driver" class="kmc-input py-2 text-xs bg-black/30"><option value="">All</option><option v-for="u in $root.users.filter(x=>x.role&&x.role.startsWith('03'))" :key="u.id" :value="u.name">{{ u.name }}</option></select></div>
+        </div>
+    </div>
+    <div class="flex-1 overflow-y-auto pb-10">
+        <div v-if="$root.statsTab==='fuel'" class="space-y-4 animate-fade-in">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="kmc-card p-3"><div class="text-[9px] text-orange-400 uppercase font-bold mb-1">Total Volume / 总量</div><div class="text-xl font-bold text-white">{{ filteredFuelLogs.reduce((a,b)=>a+(parseFloat(b.liters)||0),0).toFixed(1) }} L</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-green-400 uppercase font-bold mb-1">Total Cost / 费用</div><div class="text-xl font-bold text-white">$ {{ filteredFuelLogs.reduce((a,b)=>a+(parseFloat(b.price)||0),0).toFixed(0) }}</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-blue-400 uppercase font-bold mb-1">Records / 条数</div><div class="text-xl font-bold text-white">{{ filteredFuelLogs.length }}</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-purple-400 uppercase font-bold mb-1">Avg Eco / 平均油耗</div><div class="text-xl font-bold text-white">{{ (()=>{const l=filteredFuelLogs.filter(x=>x.fuelEconomy>0);return l.length?(l.reduce((a,b)=>a+b.fuelEconomy,0)/l.length).toFixed(1):'--'})() }} <span class="text-xs text-gray-400">L/100</span></div></div>
+            </div>
+            <div class="kmc-card overflow-hidden">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead class="text-[10px] uppercase text-kmc-muted border-b border-white/10 bg-white/5"><tr><th class="p-3">Date / 日期</th><th class="p-3">Vehicle / 车辆</th><th class="p-3">Handler</th><th class="p-3 text-right">Liters</th><th class="p-3 text-right">Cost</th><th class="p-3 text-right">Economy</th><th class="p-3 text-center">Proof</th></tr></thead>
+                        <tbody class="text-xs">
+                            <tr v-for="log in filteredFuelLogs" :key="log.id" class="border-b border-white/5 hover:bg-white/5 transition">
+                                <td class="p-3 font-mono">{{ (log.timestamp||'').split('T')[0] }}</td>
+                                <td class="p-3 font-bold text-white">{{ $root.getPlate(log.entity_id) }}</td>
+                                <td class="p-3 text-gray-300">{{ log.handler||log.user_name }}</td>
+                                <td class="p-3 text-right text-orange-400 font-bold">{{ log.liters }} L</td>
+                                <td class="p-3 text-right text-green-400">{{ log.price?'$ '+log.price:'-' }}</td>
+                                <td class="p-3 text-right font-bold" :class="log.fuelEconomy>15?'text-red-400':log.fuelEconomy>10?'text-yellow-400':'text-green-400'">{{ log.fuelEconomy>0?log.fuelEconomy+' L/100':'-' }}</td>
+                                <td class="p-3 text-center"><div class="flex gap-1 justify-center"><div v-for="p in (log.photos||[]).slice(0,3)" :key="p" class="w-7 h-7 rounded overflow-hidden border border-white/10 cursor-zoom-in" @click="$root.previewPhoto(p)"><img :src="$root.resolvePhotoSrc(p)" class="w-full h-full object-cover"></div></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div v-if="$root.statsTab==='performance'" class="space-y-4 animate-fade-in">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="kmc-card p-3"><div class="text-[9px] text-emerald-400 uppercase font-bold mb-1">Total / 总计</div><div class="text-xl font-bold text-white">{{ filteredTaskLogs.length }}</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-green-400 uppercase font-bold mb-1">Approved / 通过</div><div class="text-xl font-bold text-white">{{ filteredTaskLogs.filter(l=>l.rating==='green').length }}</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-red-400 uppercase font-bold mb-1">Rejected / 驳回</div><div class="text-xl font-bold text-white">{{ filteredTaskLogs.filter(l=>l.rating==='red').length }}</div></div>
+                <div class="kmc-card p-3"><div class="text-[9px] text-yellow-400 uppercase font-bold mb-1">Pending / 待审</div><div class="text-xl font-bold text-white">{{ filteredTaskLogs.filter(l=>!l.rating).length }}</div></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div v-for="d in driverPerformanceStats" :key="d.name" class="kmc-card p-4 border-l-4" :class="d.rate>=90?'border-green-500':d.rate>=70?'border-yellow-500':'border-red-500'">
+                    <div class="flex justify-between items-center mb-1"><div class="font-bold text-white text-sm">{{ d.name }}</div><div class="text-xl font-bold" :class="d.rate>=90?'text-green-400':d.rate>=70?'text-yellow-400':'text-red-400'">{{ d.rate }}%</div></div>
+                    <div class="flex justify-between text-[10px] text-kmc-muted"><span>Total: {{ d.total }}</span><span>Pass: {{ d.approved }}</span><span>Fail: {{ d.rejected }}</span><span>Wait: {{ d.pending }}</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-shifts">
+<div class="space-y-5">
+    <div class="flex justify-between items-center"><h2 class="text-lg font-bold text-white">Shifts / 排班管理</h2><button @click="$root.openForm('shift_fixed')" class="kmc-btn bg-emerald-600 text-white px-4 py-2 text-xs hover:bg-emerald-500">New Shift / 新班次</button></div>
+    <div class="space-y-2">
+        <div v-for="s in $root.shifts" :key="s.id" class="kmc-card p-4 flex justify-between items-center cursor-pointer hover:border-emerald-500/30 transition group" @click="openDetail(s)">
+            <div class="flex-1"><div class="font-bold text-white text-sm">{{ s.route||s.task_name }}</div><div class="text-[10px] text-kmc-muted">{{ s.start_time }} - {{ s.end_time||'N/A' }} • {{ s.driver }}</div></div>
+            <div class="flex items-center gap-2"><span class="text-[10px] text-emerald-400"><i class="fa-solid fa-chevron-right"></i></span><button v-if="!$root.isStaff" @click.stop="showDeleteConfirm=true;detailShift=s" class="text-red-400 opacity-0 group-hover:opacity-100 transition hover:text-red-300"><i class="fa-solid fa-trash text-xs"></i></button></div>
+        </div>
+        <div v-if="$root.shifts.length===0" class="text-center py-8 text-gray-500 text-xs bg-white/5 rounded-xl border border-dashed border-white/10"><i class="fa-solid fa-calendar-xmark text-2xl mb-2 opacity-30 block"></i>No shifts / 暂无排班</div>
+    </div>
+    <div v-if="showDetail" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
+        <div class="bg-[#0f0f12] border border-kmc-border rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-5 border-b border-white/5 flex justify-between items-center sticky top-0 bg-black/80 backdrop-blur-xl z-10"><h3 class="font-bold text-white text-sm uppercase tracking-wide">Shift Details / 排班详情</h3><button @click="showDetail=false;isEditing=false" class="text-kmc-muted hover:text-white"><i class="fa-solid fa-times"></i></button></div>
+            <div class="p-5 space-y-4">
+                <div class="bg-white/5 p-4 rounded-lg border border-white/5 space-y-3">
+                    <div><label class="text-[10px] text-kmc-muted uppercase font-bold">Route / Area</label><div v-if="!isEditing" class="text-white font-bold mt-1 text-sm">{{ detailShift.route||detailShift.task_name||'-' }}</div><input v-else v-model="editForm.route" class="kmc-input mt-1 text-sm" placeholder="Route"></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="text-[10px] text-kmc-muted uppercase font-bold">Start</label><div v-if="!isEditing" class="text-white mt-1 text-sm">{{ detailShift.start_time||'-' }}</div><input v-else type="time" v-model="editForm.start_time" class="kmc-input mt-1"></div>
+                        <div><label class="text-[10px] text-kmc-muted uppercase font-bold">End</label><div v-if="!isEditing" class="text-white mt-1 text-sm">{{ detailShift.end_time||'N/A' }}</div><input v-else type="time" v-model="editForm.end_time" class="kmc-input mt-1"></div>
+                    </div>
+                    <div><label class="text-[10px] text-kmc-muted uppercase font-bold">Driver / 司机</label><div v-if="!isEditing" class="text-white mt-1 text-sm">{{ detailShift.driver||'-' }}</div><select v-else v-model="editForm.driver" class="kmc-input mt-1 text-sm"><option v-for="u in $root.users.filter(x=>x.role&&x.role.startsWith('03'))" :key="u.id" :value="u.name">{{ u.name }}</option></select></div>
+                    <div><label class="text-[10px] text-kmc-muted uppercase font-bold">Standards / 规则</label><div v-if="!isEditing" class="text-gray-300 text-sm mt-1">{{ detailShift.standards||'N/A' }}</div><textarea v-else v-model="editForm.standards" class="kmc-input h-16 resize-none mt-1 text-sm"></textarea></div>
+                </div>
+                <div v-if="!$root.isStaff" class="flex gap-3">
+                    <template v-if="!isEditing"><button @click="startEdit" class="kmc-btn bg-emerald-600 text-white flex-1 py-2.5 text-xs hover:bg-emerald-500"><i class="fa-solid fa-pen mr-1.5"></i>Edit</button><button @click="showDeleteConfirm=true" class="kmc-btn bg-red-900/30 border border-red-500/30 text-red-300 flex-1 py-2.5 text-xs"><i class="fa-solid fa-trash mr-1.5"></i>Delete</button></template>
+                    <template v-else><button @click="cancelEdit" class="kmc-btn bg-transparent border border-white/10 text-kmc-muted flex-1 py-2.5 text-xs">Cancel</button><button @click="saveEdit($root)" class="kmc-btn bg-emerald-600 text-white flex-1 py-2.5 text-xs"><i class="fa-solid fa-check mr-1.5"></i>Save</button></template>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div v-if="showDeleteConfirm" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
+        <div class="bg-[#0f0f12] border border-red-500/20 p-6 rounded-xl w-full max-w-sm shadow-2xl text-center">
+            <i class="fa-solid fa-triangle-exclamation text-4xl text-red-500 mb-3"></i>
+            <h3 class="font-bold text-white text-base mb-1">Confirm Delete / 确认删除</h3>
+            <p class="text-xs text-gray-400 mb-5">Cannot be undone / 不可撤销</p>
+            <div class="flex gap-3"><button @click="showDeleteConfirm=false" class="flex-1 py-2.5 bg-transparent border border-white/10 text-kmc-muted hover:text-white rounded-lg text-xs font-bold">Cancel</button><button @click="confirmDelete($root);showDeleteConfirm=false" class="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold">Delete</button></div>
+        </div>
+    </div>
+</div>
+</script>
+
+<script type="text/x-template" id="tmpl-my_tasks">
+<div class="space-y-6 animate-fade-in">
+    <div>
+        <h2 class="text-base font-bold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>To Do / 待办</h2>
+        <div class="grid gap-3">
+            <div v-for="t in todoTasks" :key="t.id" @click="$root.openTaskExec(t)" class="kmc-card p-5 cursor-pointer hover:border-emerald-500 transition relative overflow-hidden" :class="$root.getTaskStatus(t,$root.currentUser.name)==='rework'?'border-red-500/50 bg-red-900/10':''">
+                <div v-if="$root.getTaskStatus(t,$root.currentUser.name)==='rework'" class="absolute top-0 right-0 bg-red-600 text-white text-[9px] font-bold px-2 py-1 rounded-bl"><i class="fa-solid fa-triangle-exclamation mr-1"></i>REJECTED</div>
+                <div class="flex justify-between items-start pr-10"><div><div class="font-bold text-white text-sm">{{ t.title_en }}</div><div class="text-xs text-kmc-muted mt-0.5 line-clamp-1">{{ t.content }}</div></div><i class="fa-solid fa-chevron-right text-gray-600 mt-1"></i></div>
+                <div class="mt-2 flex gap-1.5 items-center">
+                    <span :class="t.frequency==='one_time'?'border-emerald-500/50 text-emerald-400':'border-gray-600 text-gray-400'" class="text-[9px] border px-1.5 rounded uppercase">{{ t.frequency==='one_time'?'One-Time':'Daily' }}</span>
+                    <span class="text-[10px] ml-auto" :class="$root.getTaskStatus(t,$root.currentUser.name)==='rework'?'text-red-300':'text-emerald-400'">{{ $root.getTaskStatus(t,$root.currentUser.name)==='rework'?'↺ Fix':'→ Start' }}</span>
+                </div>
+            </div>
+            <div v-if="todoTasks.length===0" class="text-center p-6 border border-dashed border-white/10 rounded-xl text-gray-500 text-xs"><i class="fa-solid fa-check-circle text-2xl mb-2 text-green-500/50"></i><br>All caught up! / 暂无待办</div>
+        </div>
+    </div>
+    <div v-if="reviewTasks.length>0">
+        <h2 class="text-base font-bold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-yellow-500 rounded-full"></span>In Review / 审核中</h2>
+        <div class="grid gap-2"><div v-for="t in reviewTasks" :key="t.id" class="kmc-card p-4 opacity-70"><div class="flex justify-between items-center"><div class="font-bold text-white text-sm">{{ t.title_en }}</div><span class="text-[10px] bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded border border-yellow-500/20">⏳ Waiting</span></div></div></div>
+    </div>
+    <div>
+        <h2 class="text-base font-bold text-white mb-3 flex items-center gap-2"><span class="w-2 h-2 bg-green-500 rounded-full"></span>Done Today / 今日完成</h2>
+        <div class="grid gap-2">
+            <div v-for="t in doneTasks" :key="t.id" class="kmc-card p-4 border-l-4 border-l-green-500 bg-green-900/5"><div class="flex justify-between items-center"><div class="font-bold text-white text-sm">{{ t.title_en }}</div><div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-black text-xs"><i class="fa-solid fa-check"></i></div></div></div>
+            <div v-if="doneTasks.length===0" class="text-center p-4 text-gray-600 text-xs italic">No completed tasks yet / 今日暂无完成</div>
+        </div>
+    </div>
+</div>
+</script>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════
+//  KMC Vehicle Management System V35.7
+//  Architecture: Offline-First | IndexedDB Photos | Supabase Auto-Sync
+//  © KMC Engineering – Production Build
+// ══════════════════════════════════════════════════════════════════════════
+
+'use strict';
+
+// ── Configuration ───────────────────────────────────────────────────────
+const CFG = {
+    SUPABASE_URL: 'https://asizrzuuwcgrygkdttgt.supabase.co',
+    SUPABASE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFzaXpyenV1d2Nncnlna2R0dGd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MTA0NDEsImV4cCI6MjA4NzI4NjQ0MX0.tirvZUOw7Ci99qr_llOtaPtPHg6_vrJwtiIqy0cSpZc',
+    STORAGE_BUCKET: 'kmc-media',
+    DB_NAME: 'kmc_v35',
+    DB_VERSION: 2,
+    SYNC_INTERVAL_MS: 30000,
+    PHOTO_MAX_WIDTH: 800,
+    PHOTO_QUALITY: 0.45,
+    PAGE_SIZE: 20,
+    TIMEOUT_MS: 12000,
+};
+
+// ── Logger ──────────────────────────────────────────────────────────────
+const L = {
+    _fmt: (lvl, msg, ctx) => `[KMC][${lvl}][${new Date().toISOString().slice(11,23)}] ${msg}${ctx?' '+JSON.stringify(ctx):''}`,
+    info:  (m, ctx) => console.info(L._fmt('INFO',  m, ctx)),
+    warn:  (m, ctx) => console.warn(L._fmt('WARN',  m, ctx)),
+    error: (m, ctx) => console.error(L._fmt('ERROR', m, ctx)),
+    debug: (m, ctx) => console.debug(L._fmt('DEBUG', m, ctx)),
+};
+
+// ── IndexedDB Layer (KDB) ────────────────────────────────────────────────
+// Stores: photos (key=photo_id, value={base64, path, uploaded})
+//         queue  (autoInc, value={table, record, action, ts, attempts})
+//         cache  (key=table_name, value={data, ts})
+const KDB = {
+    db: null,
+
+    async init() {
+        if (KDB.db) return KDB.db;
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(CFG.DB_NAME, CFG.DB_VERSION);
+            req.onupgradeneeded = e => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('photos'))
+                    db.createObjectStore('photos'); // keyPath = photo_id
+                if (!db.objectStoreNames.contains('queue'))
+                    db.createObjectStore('queue', { autoIncrement: true, keyPath: '_qid' });
+                if (!db.objectStoreNames.contains('cache'))
+                    db.createObjectStore('cache'); // keyPath = table
+            };
+            req.onsuccess = e => { KDB.db = e.target.result; L.info('IDB ready'); resolve(KDB.db); };
+            req.onerror   = e => { L.error('IDB init failed', e.target.error); reject(e.target.error); };
+        });
+    },
+
+    async _tx(store, mode, fn) {
+        await KDB.init();
+        return new Promise((res, rej) => {
+            const tx = KDB.db.transaction(store, mode);
+            const st = tx.objectStore(store);
+            const req = fn(st);
+            req.onsuccess = e => res(e.target.result);
+            req.onerror   = e => rej(e.target.error);
+        });
+    },
+
+    // Photo operations
+    async savePhoto(id, data) { return KDB._tx('photos', 'readwrite', st => st.put(data, id)); },
+    async getPhoto(id)        { return KDB._tx('photos', 'readonly',  st => st.get(id)); },
+    async deletePhoto(id)     { return KDB._tx('photos', 'readwrite', st => st.delete(id)); },
+    async getAllPhotoKeys()    {
+        await KDB.init();
+        return new Promise((res, rej) => {
+            const tx = KDB.db.transaction('photos', 'readonly');
+            const req = tx.objectStore('photos').getAllKeys();
+            req.onsuccess = e => res(e.target.result);
+            req.onerror   = e => rej(e.target.error);
+        });
+    },
+
+    // Queue operations
+    async addToQueue(item) { return KDB._tx('queue', 'readwrite', st => st.add({ ...item, ts: Date.now(), attempts: 0 })); },
+    async getAllQueue()     {
+        await KDB.init();
+        return new Promise((res, rej) => {
+            const tx = KDB.db.transaction('queue', 'readonly');
+            const req = tx.objectStore('queue').getAll();
+            req.onsuccess = e => res(e.target.result || []);
+            req.onerror   = e => rej(e.target.error);
+        });
+    },
+    async removeFromQueue(qid) { return KDB._tx('queue', 'readwrite', st => st.delete(qid)); },
+    async updateQueue(item) {
+        await KDB.init();
+        return new Promise((res, rej) => {
+            const tx = KDB.db.transaction('queue', 'readwrite');
+            const st = tx.objectStore('queue');
+            const req = st.put(item);
+            req.onsuccess = e => res(e.target.result);
+            req.onerror   = e => rej(e.target.error);
+        });
+    },
+
+    // Cache operations
+    async setCache(table, data) { return KDB._tx('cache', 'readwrite', st => st.put({ data, ts: Date.now() }, table)); },
+    async getCache(table) {
+        const rec = await KDB._tx('cache', 'readonly', st => st.get(table));
+        return rec?.data || null;
+    },
+};
+
+// ── Photo Manager ────────────────────────────────────────────────────────
+const PhotoSys = {
+    // Compress + watermark → store in IDB → return photo_id key
+    async process(file, userName) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = evt => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = CFG.PHOTO_MAX_WIDTH;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    // Watermark
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(0, h - 30, w, 30);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 11px monospace';
+                    const stamp = `KMC ${new Date().toLocaleDateString('zh-CN')} ${userName}`;
+                    ctx.fillText(stamp, 8, h - 10);
+                    const base64 = canvas.toDataURL('image/jpeg', CFG.PHOTO_QUALITY);
+                    canvas.width = 0; canvas.height = 0;
+                    if (!base64 || base64.length < 100) { reject(new Error('Canvas failed')); return; }
+                    resolve(base64);
+                };
+                img.onerror = () => reject(new Error('Image load failed'));
+                img.src = evt.target.result;
+            };
+            reader.onerror = () => reject(new Error('FileReader failed'));
+            reader.readAsDataURL(file);
+        });
+    },
+
+    // Save base64 to IDB, return photo_id key like "idb__uuid"
+    async save(base64, userName) {
+        const id = 'idb__' + genUUID();
+        await KDB.savePhoto(id, { base64, uploaded: false, ts: Date.now(), user: userName });
+        return id;
+    },
+
+    // Resolve a photo key to a displayable src
+    async resolve(key) {
+        if (!key) return '';
+        if (key.startsWith('http') || key.startsWith('data:')) return key;
+        if (key.startsWith('idb__')) {
+            try {
+                const rec = await KDB.getPhoto(key);
+                if (rec && rec.base64) return rec.base64;
+                // If not found locally, fetch from cloud
+                return `${CFG.SUPABASE_URL}/storage/v1/object/public/${CFG.STORAGE_BUCKET}/records/${key.replace('idb__', '')}.jpg`;
+            } catch { 
+                return `${CFG.SUPABASE_URL}/storage/v1/object/public/${CFG.STORAGE_BUCKET}/records/${key.replace('idb__', '')}.jpg`; 
+            }
+        }
+        return key;
+    },
+
+    // Upload all unsynced photos to Supabase Storage
+    // Returns map of {old_key: new_url}
+    async syncPending(supabaseClient) {
+        const keys = await KDB.getAllPhotoKeys();
+        const unsynced = keys.filter(k => k.startsWith('idb__'));
+        if (unsynced.length === 0) return {};
+        L.info(`Photo sync: ${unsynced.length} pending`);
+
+        const replacements = {};
+        for (const key of unsynced) {
+            try {
+                const rec = await KDB.getPhoto(key);
+                if (!rec || rec.uploaded) continue;
+
+                // Convert base64 to blob
+                const b64 = rec.base64;
+                const arr = b64.split(',');
+                const mime = arr[0].match(/:(.*?);/)[1];
+                const bstr = atob(arr[1]);
+                const n = bstr.length;
+                const u8 = new Uint8Array(n);
+                for (let i = 0; i < n; i++) u8[i] = bstr.charCodeAt(i);
+                const blob = new Blob([u8], { type: mime });
+
+                const path = `records/${key.replace('idb__', '')}.jpg`;
+                const { error } = await supabaseClient.storage
+                    .from(CFG.STORAGE_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+
+                if (!error) {
+                    const { data: { publicUrl } } = supabaseClient.storage
+                        .from(CFG.STORAGE_BUCKET).getPublicUrl(path);
+                    replacements[key] = publicUrl;
+                    await KDB.savePhoto(key, { ...rec, uploaded: true, url: publicUrl });
+                    L.debug('Photo uploaded', { key, url: publicUrl });
+                } else {
+                    L.warn('Photo upload failed', { key, error: error.message });
+                }
+            } catch (err) {
+                L.error('Photo sync error', { key, err: err.message });
+            }
+        }
+        return replacements;
+    },
+};
+
+// ── Utility helpers ──────────────────────────────────────────────────────
+function genUUID() {
+    if (crypto?.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+}
+
+function withTimeout(promise, ms = CFG.TIMEOUT_MS) {
+    return Promise.race([
+        promise,
+        new Promise((_, rej) => setTimeout(() => rej(new Error(`Timeout (${ms}ms)`)), ms))
+    ]);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function parseAssignees(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val;
+    try { const p = JSON.parse(val); return Array.isArray(p) ? p : [p]; }
+    catch { return val ? [val] : []; }
+}
+
+// ── Vue Components ───────────────────────────────────────────────────────
+const { createApp, ref, computed, watch, onMounted, onUnmounted, reactive, nextTick } = Vue;
+
+const Dashboard  = { template: '#tmpl-dashboard',  inject: ['isStaff'] };
+const Vehicles   = { template: '#tmpl-vehicles' };
+const Staff      = { template: '#tmpl-staff' };
+const Fuel       = {
+    template: '#tmpl-fuel',
+    setup() {
+        const searchTerm = ref('');
+        const currentPage = ref(1);
+        const PAGE_SIZE = CFG.PAGE_SIZE;
+        return { searchTerm, currentPage };
+    },
+    computed: {
+        fuelLogs() { return (this.$root.logs || []).filter(l => l.category === 'fuel').sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)); },
+        filteredLogs() {
+            const q = this.searchTerm.toLowerCase().trim();
+            if (!q) return this.fuelLogs;
+            return this.fuelLogs.filter(l => (this.$root.getPlate(l.entity_id) || '').toLowerCase().includes(q));
+        },
+        totalCost() { return this.filteredLogs.reduce((a, b) => a + (parseFloat(b.price) || 0), 0).toFixed(2); },
+        totalPages() { return Math.max(1, Math.ceil(this.filteredLogs.length / CFG.PAGE_SIZE)); },
+        pagedLogs() { return this.filteredLogs.slice((this.currentPage - 1) * CFG.PAGE_SIZE, this.currentPage * CFG.PAGE_SIZE); },
+        pageRange() {
+            const total = this.totalPages, cur = this.currentPage;
+            const range = [], start = Math.max(1, cur - 2), end = Math.min(total, cur + 2);
+            for (let i = start; i <= end; i++) range.push(i);
+            return range;
+        }
+    },
+    watch: { searchTerm() { this.currentPage = 1; } }
+};
+const Tasks      = { template: '#tmpl-tasks' };
+const Reports    = {
+    template: '#tmpl-reports',
+    setup() {
+        const activeTab = ref('pending');
+        const currentPage = ref(1);
+        const historyFilter = reactive({ status: '', driver: '', date: '' });
+        const showRejectModal = ref(false);
+        const rejectTarget = ref(null);
+        const reason = ref('');
+        const translating = ref(false);
+
+        const openReject = log => { rejectTarget.value = log; reason.value = ''; showRejectModal.value = true; };
+        const confirmReject = root => {
+            if (!reason.value.trim()) return;
+            root.rejectLog(rejectTarget.value, reason.value.trim());
+            showRejectModal.value = false;
+        };
+        const translateReason = async () => {
+            if (!reason.value.trim()) return;
+            translating.value = true;
+            const root = getCurrentInstance()?.appContext.app._context.components?.Root;
+            try {
+                if (window._kmcRoot?.translate) {
+                    const tr = await window._kmcRoot.translate_text(reason.value);
+                    if (tr) reason.value = tr;
+                }
+            } catch {}
+            translating.value = false;
+        };
+        return { activeTab, currentPage, historyFilter, showRejectModal, reason, openReject, confirmReject, translateReason, translating };
+    },
+    computed: {
+        pendingLogs() { return (this.$root.logs || []).filter(l => l.category === 'task_exec' && !l.rating).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)); },
+        historyLogs() {
+            let l = (this.$root.logs || []).filter(x => x.category === 'task_exec' && x.rating);
+            const f = this.historyFilter;
+            if (f.status === 'approved') l = l.filter(x => x.rating === 'green');
+            if (f.status === 'rejected') l = l.filter(x => x.rating === 'red');
+            if (f.driver) l = l.filter(x => x.user_name === f.driver);
+            if (f.date)   l = l.filter(x => (x.timestamp || '').startsWith(f.date));
+            return l.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        },
+        displayLogs() { return this.activeTab === 'pending' ? this.pendingLogs : this.historyLogs; },
+        totalPages()  { return Math.max(1, Math.ceil(this.displayLogs.length / CFG.PAGE_SIZE)); },
+        pagedLogs()   { return this.displayLogs.slice((this.currentPage - 1) * CFG.PAGE_SIZE, this.currentPage * CFG.PAGE_SIZE); },
+        pageRange()   { const t = this.totalPages, c = this.currentPage, r = [], s = Math.max(1, c-2), e = Math.min(t, c+2); for (let i = s; i <= e; i++) r.push(i); return r; }
+    },
+    watch: { activeTab() { this.currentPage = 1; } }
+};
+const Stats      = {
+    template: '#tmpl-statistics',
+    setup() {
+        const showReportModal = ref(false);
+        const openReport = () => { if (window._kmcRoot) window._kmcRoot.openPdfPreview(); };
+        return { showReportModal, openReport };
+    },
+    computed: {
+        filteredFuelLogs() {
+            const f = this.$root.statsFilters;
+            let l = (this.$root.logs || []).filter(x => x.category === 'fuel');
+            if (f.start) l = l.filter(x => x.timestamp >= f.start);
+            if (f.end)   l = l.filter(x => x.timestamp <= f.end + 'T23:59:59');
+            if (f.vehicle_id) l = l.filter(x => x.entity_id === f.vehicle_id);
+            if (f.driver) l = l.filter(x => x.user_name === f.driver || x.handler === f.driver);
+            return l.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        },
+        filteredTaskLogs() {
+            const f = this.$root.statsFilters;
+            let l = (this.$root.logs || []).filter(x => x.category === 'task_exec');
+            if (f.start)  l = l.filter(x => x.timestamp >= f.start);
+            if (f.end)    l = l.filter(x => x.timestamp <= f.end + 'T23:59:59');
+            if (f.driver) l = l.filter(x => x.user_name === f.driver);
+            if (f.status === 'pending')  l = l.filter(x => !x.rating);
+            if (f.status === 'approved') l = l.filter(x => x.rating === 'green');
+            if (f.status === 'rejected') l = l.filter(x => x.rating === 'red');
+            return l.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        },
+        driverPerformanceStats() {
+            const map = {};
+            this.filteredTaskLogs.forEach(l => {
+                if (!map[l.user_name]) map[l.user_name] = { name: l.user_name, total: 0, approved: 0, rejected: 0, pending: 0 };
+                map[l.user_name].total++;
+                if (l.rating === 'green') map[l.user_name].approved++;
+                else if (l.rating === 'red') map[l.user_name].rejected++;
+                else map[l.user_name].pending++;
+            });
+            // 剥离未审批项的优秀率计算公式
+            return Object.values(map).map(d => {
+                const ratedTotal = d.approved + d.rejected;
+                return { ...d, rate: ratedTotal > 0 ? Math.round((d.approved / ratedTotal) * 100) : 0 };
+            }).sort((a, b) => b.rate - a.rate);
+        }
+    }
+};
+const Shifts     = {
+    template: '#tmpl-shifts',
+    setup() {
+        const showDetail = ref(false), showDeleteConfirm = ref(false), isEditing = ref(false);
+        const detailShift = ref(null), editForm = reactive({});
+        const openDetail = s => { detailShift.value = s; showDetail.value = true; isEditing.value = false; };
+        const startEdit  = () => { Object.assign(editForm, JSON.parse(JSON.stringify(detailShift.value))); isEditing.value = true; };
+        const cancelEdit = () => { isEditing.value = false; };
+        const saveEdit   = async root => {
+            await root.saveToTable('shifts', { ...editForm });
+            const idx = root.shifts.findIndex(s => s.id === editForm.id);
+            if (idx !== -1) root.shifts[idx] = { ...editForm };
+            Object.assign(detailShift.value, editForm);
+            isEditing.value = false;
+            root.showToast('Saved / 已保存', '', 'success');
+        };
+        const confirmDelete = root => {
+            if (detailShift.value) root.deleteItem('shifts', detailShift.value.id);
+            showDetail.value = false;
+        };
+        return { showDetail, showDeleteConfirm, isEditing, detailShift, editForm, openDetail, startEdit, cancelEdit, saveEdit, confirmDelete };
+    }
+};
+const MyTasks    = {
+    template: '#tmpl-my_tasks',
+    computed: {
+        todayStr() { return new Date().toISOString().split('T')[0]; },
+        todayLogs() { return (this.$root.logs || []).filter(l => l.category === 'task_exec' && l.user_name === this.$root.currentUser.name && l.timestamp?.startsWith(this.todayStr)); },
+        todoTasks() {
+            return this.$root.myNextTasks.filter(t => {
+                const status = this.$root.getTaskStatus(t, this.$root.currentUser.name);
+                return status === 'todo' || status === 'rework';
+            });
+        },
+        reviewTasks() {
+            return this.$root.myNextTasks.filter(t => this.$root.getTaskStatus(t, this.$root.currentUser.name) === 'review');
+        },
+        doneTasks() {
+            return this.$root.myNextTasks.filter(t => this.$root.getTaskStatus(t, this.$root.currentUser.name) === 'done');
+        }
+    }
+};
+
+const app = createApp({
+    components: { Dashboard, Vehicles, Staff, Fuel, Tasks, Reports, Stats, Shifts, MyTasks },
+    provide() { return { isStaff: computed(() => this.isStaff) }; },
+
+    setup() {
+        const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+
+        // ── State ────────────────────────────────────────────────────
+        const currentUser    = ref(null);
+        const users          = ref([]);
+        const vehicles       = ref([]);
+        const tasks          = ref([]);
+        const logs           = ref([]);
+        const shifts         = ref([]);
+        const loginForm      = reactive({ name: '', password: '' });
+        const loginError     = ref('');
+        const isLoggingIn    = ref(false);
+        const showModal      = ref(false);
+        const modalTitle     = ref('');
+        const modalType      = ref('');
+        const modalFields    = ref({});
+        const formData       = ref({});
+        const isSubmitting   = ref(false);
+        const taskContext    = ref({});
+        const showProfileModal = ref(false);
+        const profileForm    = reactive({ name: '', password: '' });
+        const previewImage   = ref(null);
+        const previewImageSrc= ref('');
+        const vehicleGallery = reactive({ active: false, images: [], index: 0 });
+        const toasts         = ref([]);
+        const isGlobalLoading= ref(false);
+        const loadingMsg     = ref('');
+        const syncStatus     = ref('idle');
+        const lastSyncTime   = ref(null);
+        const isLocalMode    = ref(false);
+        const isOnline       = ref(navigator.onLine);
+        const offlineQueueCount = ref(0);
+        const isMobileMenuOpen  = ref(false);
+        const currentView    = ref('dashboard');
+        const searchQuery    = ref('');
+        const debouncedQuery = ref('');
+        let   _searchTimer   = null;
+        const statsTab       = ref('fuel');
+        const statsFilters   = reactive({ start:'', end:'', vehicle_id:'', driver:'', status:'' });
+        const allowStaffGallery = ref(false);
+        const showPdfModal   = ref(false);
+        const isPdfGenerating= ref(false);
+        const pdfContent     = ref('');
+        const sigCanvas      = ref(null);
+        const fullSigCanvas  = ref(null);
+        const isSigFullScreen= ref(false);
+        const sigPenColor    = ref('#000');
+        const _sig = { drawing:false, lastX:0, lastY:0, targetKey:null, ctx:null, canvas:null };
+        const photoCache     = reactive({});
+        const translating    = ref('');
+        const showResetModal = ref(false);
+        const resetPassword  = ref('');
+
+        watch(searchQuery, v => { clearTimeout(_searchTimer); _searchTimer = setTimeout(() => { debouncedQuery.value = v; }, 300); });
+
+        // ── Toast ────────────────────────────────────────────────────
+        const showToast = (title, msg='', type='info') => {
+            const id = Date.now() + Math.random();
+            toasts.value.push({ id, title, msg, type });
+            setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 3800);
+            if (type === 'error') L.error(title, { msg }); else L.info(title, { msg, type });
+        };
+
+        // ── Photo resolution (带跨设备云端兜底) ──────────────
+        const resolvePhotoSrc = (key) => {
+            if (!key) return '';
+            if (key.startsWith('http') || key.startsWith('data:')) return key;
+            if (key.startsWith('idb__')) {
+                if (photoCache[key]) return photoCache[key];
+                const fallbackUrl = `${CFG.SUPABASE_URL}/storage/v1/object/public/${CFG.STORAGE_BUCKET}/records/${key.replace('idb__', '')}.jpg`;
+                KDB.getPhoto(key).then(rec => { 
+                    if (rec && rec.base64) {
+                        photoCache[key] = rec.base64; 
+                    } else {
+                        photoCache[key] = fallbackUrl; // 本地未找到，使用云端兜底
+                    }
+                }).catch(() => {
+                    photoCache[key] = fallbackUrl; // 读取报错，使用云端兜底
+                });
+                return photoCache[key] || '';
+            }
+            return key;
+        };
+
+        const previewPhoto = async (key) => {
+            previewImage.value = key;
+            // First check if it's already cached from rendering the thumbnail
+            previewImageSrc.value = photoCache[key] || await PhotoSys.resolve(key);
+        };
+
+        // ── Network ──────────────────────────────────────────────────
+        window.addEventListener('online',  () => { isOnline.value = true;  flushQueue(); });
+        window.addEventListener('offline', () => { isOnline.value = false; });
+
+        const updateQueueCount = async () => { offlineQueueCount.value = (await KDB.getAllQueue().catch(() => [])).length; };
+
+        const enqueue = async (table, record, action='upsert') => {
+            await KDB.addToQueue({ table, record: JSON.parse(JSON.stringify(record)), action });
+            await updateQueueCount();
+        };
+
+        const replacePhotoKeys = (record, repl) => {
+            if (!record || !Object.keys(repl).length) return record;
+            const rec = JSON.parse(JSON.stringify(record));
+            const rv = (v) => { if (typeof v==='string' && repl[v]) return repl[v]; if (Array.isArray(v)) return v.map(rv); return v; };
+            Object.keys(rec).forEach(k => { rec[k] = rv(rec[k]); });
+            return rec;
+        };
+
+        const applyPhotoReplacements = async (repl) => {
+            if (!Object.keys(repl).length) return;
+            logs.value    = logs.value.map(x => replacePhotoKeys(x, repl));
+            vehicles.value= vehicles.value.map(x => replacePhotoKeys(x, repl));
+            await KDB.setCache('app_logs', logs.value).catch(() => {});
+            await KDB.setCache('vehicles', vehicles.value).catch(() => {});
+        };
+
+        const flushQueue = async () => {
+            if (!isOnline.value) return;
+            const queue = await KDB.getAllQueue().catch(() => []);
+            if (!queue.length) return;
+            const photoRepl = await PhotoSys.syncPending(sb).catch(() => ({}));
+            if (Object.keys(photoRepl).length) await applyPhotoReplacements(photoRepl);
+            for (const item of queue) {
+                try {
+                    const record = replacePhotoKeys(item.record, photoRepl);
+                    if (item.action === 'upsert') {
+                        const { error } = await withTimeout(sb.from(item.table).upsert(buildPayload(item.table, record)));
+                        if (error) throw error;
+                    } else {
+                        const { error } = await withTimeout(sb.from(item.table).delete().eq('id', item.record.id));
+                        if (error) throw error;
+                    }
+                    await KDB.removeFromQueue(item._qid);
+                } catch (err) {
+                    item.attempts = (item.attempts || 0) + 1;
+                    if (item.attempts >= 3) await KDB.removeFromQueue(item._qid).catch(() => {});
+                    else await KDB.updateQueue(item).catch(() => {});
+                }
+            }
+            await updateQueueCount();
+        };
+
+        const buildPayload = (table, record) => {
+            const r = JSON.parse(JSON.stringify(record));
+            const cv = (v) => { if (typeof v==='string' && v.startsWith('data:')) return null; if (Array.isArray(v)) return v.map(cv).filter(x => x!==null); return v; };
+            ['archive_photos','photos','photo_receipt','photo_pump','photo_odometer'].forEach(f => { if (r[f]!==undefined) r[f] = cv(r[f]); });
+            return r;
+        };
+
+        const saveToTable = async (table, record) => {
+            if (isLocalMode.value || !isOnline.value) { await enqueue(table, record, 'upsert'); return; }
+            try {
+                const { error } = await withTimeout(sb.from(table).upsert(buildPayload(table, record)));
+                if (error) throw error;
+                const photoRepl = await PhotoSys.syncPending(sb).catch(() => ({}));
+                if (Object.keys(photoRepl).length) {
+                    await applyPhotoReplacements(photoRepl);
+                    const updated = replacePhotoKeys(record, photoRepl);
+                    if (JSON.stringify(updated) !== JSON.stringify(record))
+                        await withTimeout(sb.from(table).upsert(buildPayload(table, updated))).catch(() => {});
+                }
+            } catch (err) { await enqueue(table, record, 'upsert'); syncStatus.value = 'error'; }
+        };
+
+        const deleteFromTable = async (table, id) => {
+            const arrs = { vehicles, app_users:users, task_configs:tasks, app_logs:logs, shifts };
+            const arr  = arrs[table];
+            if (arr) { const i = arr.value.findIndex(x => x.id === id); if (i !== -1) arr.value.splice(i, 1); }
+            if (!isOnline.value || isLocalMode.value) { await enqueue(table, { id }, 'delete'); showToast('Deleted / 已删除','Will sync when online','warning'); return; }
+            try {
+                const { error } = await withTimeout(sb.from(table).delete().eq('id', id));
+                if (error) throw error;
+                showToast('Deleted / 已删除','','success');
+            } catch { await enqueue(table, { id }, 'delete'); showToast('Deleted locally','Cloud sync pending','warning'); }
+        };
+
+        const fetchCloudData = async (force=false) => {
+            if (syncStatus.value === 'syncing') return;
+            syncStatus.value = 'syncing';
+            try {
+                const ft = async (t) => { const { data, error } = await withTimeout(sb.from(t).select('*')); if (error) throw error; return data||[]; };
+                const [u,v,t,l,s] = await Promise.all([ft('app_users'),ft('vehicles'),ft('task_configs'),ft('app_logs'),ft('shifts')]);
+                users.value    = u; vehicles.value = v; tasks.value = t;
+                logs.value     = l.sort((a,b) => new Date(b.timestamp)-new Date(a.timestamp));
+                shifts.value   = s;
+                await Promise.all([KDB.setCache('app_users',u),KDB.setCache('vehicles',v),KDB.setCache('task_configs',t),KDB.setCache('app_logs',l),KDB.setCache('shifts',s)]);
+                lastSyncTime.value = new Date(); syncStatus.value = 'ok';
+            } catch (err) {
+                syncStatus.value = 'error';
+                showToast('Sync failed / 同步失败', err.message, 'warning');
+                await loadFromCache();
+            }
+        };
+
+        const loadFromCache = async () => {
+            const [u,v,t,l,s] = await Promise.all(['app_users','vehicles','task_configs','app_logs','shifts'].map(n => KDB.getCache(n)));
+            if (u) users.value=u; if (v) vehicles.value=v; if (t) tasks.value=t;
+            if (l) logs.value=l.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+            if (s) shifts.value=s;
+        };
+
+        // ── Signature ────────────────────────────────────────────────
+        const getSignCtx = () => {
+            const c = isSigFullScreen.value ? fullSigCanvas.value : sigCanvas.value;
+            if (!c) return null;
+            if (c.width !== c.offsetWidth) { c.width=c.offsetWidth; c.height=c.offsetHeight; }
+            return { ctx: c.getContext('2d'), canvas: c };
+        };
+        const getPos = (e, canvas) => {
+            const rect = canvas.getBoundingClientRect();
+            const src  = e.touches?.[0] || e.changedTouches?.[0] || e;
+            return { x:(src.clientX-rect.left)*(canvas.width/rect.width), y:(src.clientY-rect.top)*(canvas.height/rect.height) };
+        };
+        const startSign = e => { const r=getSignCtx(); if(!r) return; _sig.drawing=true; _sig.ctx=r.ctx; _sig.canvas=r.canvas; const p=getPos(e,r.canvas); _sig.lastX=p.x; _sig.lastY=p.y; r.ctx.strokeStyle=sigPenColor.value; r.ctx.lineWidth=2.5; r.ctx.lineCap='round'; r.ctx.lineJoin='round'; };
+        const drawSign  = e => { if(!_sig.drawing) return; const p=getPos(e,_sig.canvas); _sig.ctx.strokeStyle=sigPenColor.value; _sig.ctx.beginPath(); _sig.ctx.moveTo(_sig.lastX,_sig.lastY); _sig.ctx.lineTo(p.x,p.y); _sig.ctx.stroke(); _sig.lastX=p.x; _sig.lastY=p.y; };
+        const endSign   = () => { _sig.drawing=false; };
+        watch(sigPenColor, v => { if (_sig.ctx) _sig.ctx.strokeStyle=v; });
+        const clearSignature = key => { formData.value[key]=null; const r=getSignCtx(); if(r) r.ctx.clearRect(0,0,r.canvas.width,r.canvas.height); };
+        const saveSignature  = key => { const c=sigCanvas.value; if(!c) return; const d=c.toDataURL('image/png'); if(d.length<200){showToast('No signature / 未签字','','warning');return;} formData.value[key]=d; };
+        const openFullScreenSig = key => { _sig.targetKey=key; isSigFullScreen.value=true; nextTick(() => { if(fullSigCanvas.value){fullSigCanvas.value.width=fullSigCanvas.value.offsetWidth;fullSigCanvas.value.height=fullSigCanvas.value.offsetHeight;} }); };
+        const clearFullScreenSig = () => { if(fullSigCanvas.value){const c=fullSigCanvas.value;c.getContext('2d').clearRect(0,0,c.width,c.height);} };
+        const saveFullScreenSig  = () => { const c=fullSigCanvas.value; if(!c){isSigFullScreen.value=false;return;} const d=c.toDataURL('image/png'); if(d.length>200&&_sig.targetKey) formData.value[_sig.targetKey]=d; isSigFullScreen.value=false; };
+        const toggleFieldLock = key => { if(modalFields.value[key]) modalFields.value[key].locked=!modalFields.value[key].locked; };
+
+        // ── Camera ───────────────────────────────────────────────────
+        const handleCam = async (e, key) => {
+            const f = e.target.files?.[0]; if (!f) return;
+            isGlobalLoading.value=true; loadingMsg.value='Processing photo... / 处理照片';
+            try {
+                const base64  = await PhotoSys.process(f, currentUser.value?.name||'KMC');
+                const photoId = await PhotoSys.save(base64, currentUser.value?.name||'KMC');
+                photoCache[photoId] = base64;
+                const SINGLE = ['photo_receipt','photo_pump','photo_odometer'];
+                if (SINGLE.includes(key)) formData.value[key] = photoId;
+                else { if (!Array.isArray(formData.value[key])) formData.value[key]=[]; formData.value[key]=[...formData.value[key], photoId]; }
+                showToast('Photo ready / 照片就绪','Stored locally / 本地已存','success');
+                if (isOnline.value) PhotoSys.syncPending(sb).then(r => { if(Object.keys(r).length) applyPhotoReplacements(r); }).catch(()=>{});
+            } catch (err) { showToast('Photo failed / 照片失败', err.message, 'error'); }
+            finally { isGlobalLoading.value=false; loadingMsg.value=''; e.target.value=''; }
+        };
+
+        const removePhoto = (key, idx) => {
+            if (!confirm('Delete photo? / 删除照片?')) return;
+            if (Array.isArray(formData.value[key])) formData.value[key] = formData.value[key].filter((_,i)=>i!==idx);
+            else formData.value[key] = null;
+        };
+
+        // ── AI Translate ─────────────────────────────────────────────
+        const translate_text = async (text) => {
+            if (!text?.trim()) return '';
+            try {
+                const isEn = /^[a-zA-Z\s\d\W]+$/.test(text.trim());
+                const r = await withTimeout(fetch(`${CFG.SUPABASE_URL}/functions/v1/ai-translate`, { method:'POST', headers:{'Authorization':`Bearer ${CFG.SUPABASE_KEY}`,'Content-Type':'application/json'}, body: JSON.stringify({ text }) }), 8000);
+                if (!r.ok) return null;
+                const d = await r.json(); return d.result || null;
+            } catch { return null; }
+        };
+        const translate = async (field) => {
+            const text = formData.value[field]; if (!text?.trim()) return;
+            translating.value = field;
+            try { const r = await translate_text(text); if(r) formData.value[field]=r; else showToast('Translate unavailable','','warning'); }
+            catch (e) { showToast('Error',e.message,'error'); }
+            finally { translating.value=''; }
+        };
+
+        // ── Gallery ──────────────────────────────────────────────────
+        const galleryCurrentSrc = computed(() => resolvePhotoSrc(vehicleGallery.images[vehicleGallery.index]));
+        const openVehicleGallery = v => {
+            const all = [...(v.archive_photos||[]),...(v.photos||[])].filter(Boolean);
+            (logs.value||[]).filter(l=>l.category==='fuel'&&l.entity_id===v.id).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)).forEach(l=>(l.photos||[]).filter(Boolean).forEach(p=>all.push(p)));
+            if (!all.length) { showToast('No photos / 暂无照片','','info'); return; }
+            vehicleGallery.active=true; vehicleGallery.images=all; vehicleGallery.index=0;
+        };
+        let _gtx=0;
+        const onGalleryTouchStart = e => { _gtx=e.touches[0].clientX; };
+        const onGalleryTouchEnd   = e => { const d=_gtx-e.changedTouches[0].clientX; if(Math.abs(d)<40)return; const n=vehicleGallery.images.length; vehicleGallery.index=d>0?(vehicleGallery.index+1)%n:(vehicleGallery.index-1+n)%n; };
+
+        // ── Navigation ───────────────────────────────────────────────
+        const navigate = v => { currentView.value=v; isMobileMenuOpen.value=false; };
+        const navClass  = v => currentView.value===v ? 'bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/10' : 'text-kmc-muted hover:text-white';
+        const TITLES = { dashboard:'Dashboard / 仪表盘', vehicles:'Fleet / 车辆档案', fuel:'Fuel Log / 加油记录', tasks:'Tasks / 任务配置', reports:'Reviews / 任务评审', staff:'Staff / 人员管理', statistics:'Statistics / 统计报表', shifts:'Shifts / 排班', my_tasks:'My Tasks / 我的任务' };
+        const getPageTitle  = () => TITLES[currentView.value]||currentView.value.toUpperCase();
+        const getPlate      = id => vehicles.value.find(v=>v.id===id)?.plate||'Unknown';
+        const formatAssignee= val => parseAssignees(val).join(', ')||'No assignees';
+        const filteredVehicles = computed(() => { if(!debouncedQuery.value) return vehicles.value; const q=debouncedQuery.value.toLowerCase(); return vehicles.value.filter(v=>(v.plate||'').toLowerCase().includes(q)||(v.model||'').toLowerCase().includes(q)); });
+
+        // ── Computed ─────────────────────────────────────────────────
+        const isStaff   = computed(() => currentUser.value?.role?.startsWith('03')||false);
+        const getCaptureMode = computed(() => allowStaffGallery.value||currentUser.value?.role==='01'?'':'environment');
+        const recentLogs = computed(() => (logs.value||[]).slice(0,15));
+        const maintenanceVehicles = computed(() => vehicles.value.filter(v=>v.status==='Maintenance'));
+        const todaysShifts = computed(() => { const t=new Date().toISOString().split('T')[0]; return shifts.value.filter(s=>s.type==='fixed'||s.date===t); });
+        const pendingReviews = computed(() => logs.value.filter(l=>l.category==='task_exec'&&!l.rating).length);
+        const globalFuel = computed(() => { const fl=logs.value.filter(l=>l.category==='fuel'); return { liters:fl.reduce((a,b)=>a+(parseFloat(b.liters)||0),0).toFixed(1), cost:fl.reduce((a,b)=>a+(parseFloat(b.price)||0),0).toFixed(2) }; });
+        
+        const myStats = computed(() => { 
+            if(!currentUser.value) return {total:0,rate:0}; 
+            const ml=logs.value.filter(l=>l.category==='task_exec'&&l.user_name===currentUser.value.name); 
+            const total=ml.length;
+            const passed=ml.filter(l=>l.rating==='green').length;
+            const rejected=ml.filter(l=>l.rating==='red').length;
+            const rated=passed+rejected; 
+            return {total,rate:rated?Math.round(passed/rated*100):0}; 
+        });
+        
+        const myNextTasks = computed(() => { if(!currentUser.value) return []; return tasks.value.filter(t=>parseAssignees(t.assigned_to).includes(currentUser.value.name)); });
+
+        const getTaskStatus = (task, name) => {
+            const today=new Date().toISOString().split('T')[0];
+            const ml=(logs.value||[]).filter(l=>l.category==='task_exec'&&l.user_name===name&&(l.task_id===task.id||l.title_en===task.title_en)&&(task.frequency!=='daily'||l.timestamp?.startsWith(today))).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+            if (!ml.length) return 'todo';
+            if (ml[0].rating==='green') return 'done';
+            if (ml[0].rating==='red')   return 'rework';
+            return 'review';
+        };
+        const getRejectReason = (task) => {
+            if (!currentUser.value||!task?.id) return null;
+            const today=new Date().toISOString().split('T')[0];
+            return (logs.value||[]).find(l=>l.category==='task_exec'&&l.user_name===currentUser.value.name&&(l.task_id===task.id||l.title_en===task.title_en)&&l.rating==='red'&&l.timestamp?.startsWith(today))?.feedback||null;
+        };
+        const getTaskProgress = (task) => {
+            const assignees=parseAssignees(task.assigned_to); if (!assignees.length) return null;
+            const today=new Date().toISOString().split('T')[0];
+            const done=new Set(logs.value.filter(l=>l.category==='task_exec'&&(l.task_id===task.id||l.title_en===task.title_en)&&l.rating==='green'&&l.timestamp?.startsWith(today)).map(l=>l.user_name));
+            const doneCount=assignees.filter(n=>done.has(n)).length;
+            return { total:assignees.length, doneCount, percent:Math.round(doneCount/assignees.length*100), pendingUsers:assignees.filter(n=>!done.has(n)) };
+        };
+
+        const computedFuelEconomy = computed(() => {
+            if (!formData.value.entity_id||!(parseFloat(formData.value.liters)>0)||!(parseFloat(formData.value.mileage)>0)) return null;
+            const v=vehicles.value.find(x=>x.id===formData.value.entity_id); if (!v) return null;
+            const diff=parseFloat(formData.value.mileage)-parseFloat(v.mileage||0);
+            if (diff<=0) return 0;
+            return parseFloat(((parseFloat(formData.value.liters)/diff)*100).toFixed(2));
+        });
+
+        const isSaveLocked = computed(() => {
+            const t=modalType.value;
+            if (t==='task_exec') {
+                if (!formData.value.content?.trim()) return {locked:true,msg:'Enter report / 请填写汇报'};
+                if (taskContext.value.req_photo&&!(formData.value.photos?.length>0)) return {locked:true,msg:'Photo required / 需要照片'};
+                if (taskContext.value.req_signature&&!formData.value.signature) return {locked:true,msg:'Signature required / 需要签字'};
+                return {locked:false,msg:'Submit / 提交任务'};
+            }
+            if (t==='fuel') {
+                if (!formData.value.entity_id) return {locked:true,msg:'Select vehicle / 选择车辆'};
+                if (!(parseFloat(formData.value.liters)>0)) return {locked:true,msg:'Enter liters / 输入油量'};
+                if (!(parseFloat(formData.value.mileage)>0)) return {locked:true,msg:'Enter mileage / 输入里程'};
+                return {locked:false,msg:'Submit Fuel / 提交加油记录'};
+            }
+            return {locked:false,msg:'Save Changes / 保存更改'};
+        });
+
+        // ── Open Form ────────────────────────────────────────────────
+        const openForm = (type, data=null) => {
+            modalType.value=type; formData.value=data?JSON.parse(JSON.stringify(data)):{};
+            if (type==='staff') {
+                modalTitle.value=data?'Edit Staff / 编辑人员':'Add Staff / 新增人员';
+                modalFields.value={ name:{label:'Full Name / 姓名',type:'text',disabled:data?.role==='01'}, password:{label:'Password / 密码',type:'text'}, role:{label:'Role / 角色',type:'select',disabled:data?.role==='01',options:[{val:'01',label:'01 - Director'},{val:'02',label:'02 - Manager'},{val:'03',label:'03 - Staff'}]} };
+                if (!data) formData.value={id:genUUID(),role:'03',password:'666666'};
+            } else if (type==='vehicle') {
+                modalTitle.value=data?'Edit Vehicle / 编辑车辆':'Add Vehicle / 新增车辆';
+                modalFields.value={ plate:{label:'Plate / 车牌',type:'text',locked:true}, model:{label:'Model / 车型',type:'editable_select',locked:true,options:[...new Set(vehicles.value.map(v=>v.model))].filter(Boolean).map(m=>({val:m,label:m}))}, status:{label:'Status / 状态',type:'select',disabled:isStaff.value,options:[{val:'Active',label:'Active / 运营'},{val:'Maintenance',label:'Maintenance / 维修'},{val:'Scrapped',label:'Scrapped / 报废'}]}, mileage:{label:'Mileage / 里程',type:'number',locked:true}, responsible:{label:'In Charge / 责任人',type:'text',locked:true}, archive_photos:{label:'Archive Photos / 档案照片 (Optional)',type:'camera',allowAlbum:true,note:'Front · Side · Rear – plate must be clear / 前侧后三面，车牌清晰'} };
+                if (!data) formData.value={id:genUUID(),status:'Active',mileage:0,archive_photos:[]};
+                if (!formData.value.archive_photos) formData.value.archive_photos=[];
+            } else if (type==='fuel') {
+                modalTitle.value='FUEL ENTRY / 加油录入'; modalFields.value={};
+                formData.value={id:genUUID(),category:'fuel',user_name:currentUser.value.name,photos:[],photo_receipt:null,photo_pump:null,photo_odometer:null,is_internal:false,fuelEconomy:null,price:null,handler:''};
+            } else if (type==='task_config') {
+                modalTitle.value='TASK CONFIG / 任务配置';
+                const targetRoles=currentUser.value.role==='01'?['02','03']:['03'];
+                const opts=users.value.filter(u=>targetRoles.some(r=>u.role?.startsWith(r))).map(u=>({val:u.name,label:`${u.name} (${u.role})`}));
+                modalFields.value={ assigned_to:{label:'Assign To / 指派给',type:'multiselect',options:opts} };
+                if (!data) formData.value={id:genUUID(),frequency:'daily',title_en:'',content:'',standards:'',req_photo:false,req_signature:false,assigned_to:[]};
+                else formData.value={...data,assigned_to:parseAssignees(data.assigned_to),frequency:data.frequency||'daily',req_photo:!!data.req_photo,req_signature:!!data.req_signature};
+            } else if (type==='shift_fixed'||type==='shift_temp') {
+                modalTitle.value=type==='shift_fixed'?'FIXED SCHEDULE / 固定班次':'TEMP DISPATCH / 临时调度';
+                const driverOpts=users.value.filter(u=>u.role?.startsWith('03')).map(u=>({val:u.name,label:u.name}));
+                if (type==='shift_temp') { modalFields.value={task_name:{label:'Task / 任务',type:'text',translate:true},driver:{label:'Driver / 司机',type:'select',options:driverOpts},start_datetime:{label:'Start',type:'datetime-local'},end_datetime:{label:'End',type:'datetime-local'},route:{label:'Destination / 目的地',type:'text',translate:true},notes:{label:'Notes / 备注',type:'textarea',translate:true}}; if(!data) formData.value={id:genUUID(),type:'temp'}; }
+                else { modalFields.value={date:{label:'Date / 日期',type:'date'},vehicle_type:{label:'Bus Type',type:'editable_select',ph:'Select...',options:[{val:'Big Bus',label:'Big Bus'},{val:'Medium Bus',label:'Medium Bus'}]},route:{label:'Route / 路线',type:'editable_select',ph:'Select...',options:[{val:'Morning Commute',label:'Morning Commute'},{val:'Evening Return',label:'Evening Return'}],translate:true},driver:{label:'Driver / 司机',type:'select',options:driverOpts},start_time:{label:'Start',type:'time'},end_time:{label:'End',type:'time'},standards:{label:'Rules / 规则',type:'textarea',translate:true}}; if(!data) formData.value={id:genUUID(),type:'fixed',date:new Date().toISOString().split('T')[0]}; }
+            }
+            showModal.value=true;
+        };
+
+        // ── Submit Form ──────────────────────────────────────────────
+        const submitForm = async () => {
+            if (isSubmitting.value) return; isSubmitting.value=true;
+            try {
+                const t=modalType.value;
+                if (t==='staff') {
+                    if (!formData.value.name?.trim()) { showToast('Error','Name required / 姓名必填','error'); return; }
+                    const i=users.value.findIndex(x=>x.id===formData.value.id); if(i!==-1) users.value[i]={...formData.value}; else users.value.push({...formData.value});
+                    await saveToTable('app_users',formData.value);
+                } else if (t==='vehicle') {
+                    if (!formData.value.plate?.trim()) { showToast('Error','Plate required / 车牌必填','error'); return; }
+                    const i=vehicles.value.findIndex(x=>x.id===formData.value.id); if(i!==-1) vehicles.value[i]={...formData.value}; else vehicles.value.push({...formData.value});
+                    await saveToTable('vehicles',formData.value);
+                } else if (t==='task_config') {
+                    const payload={...formData.value,assigned_to:JSON.stringify(formData.value.assigned_to||[])};
+                    const i=tasks.value.findIndex(x=>x.id===payload.id); if(i!==-1) tasks.value[i]={...payload}; else tasks.value.push({...payload});
+                    await saveToTable('task_configs',payload);
+                } else if (t==='shift_fixed'||t==='shift_temp') {
+                    if (t==='shift_temp'&&formData.value.start_datetime) { formData.value.date=formData.value.start_datetime.split('T')[0]; formData.value.start_time=formData.value.start_datetime.split('T')[1]?.slice(0,5); }
+                    const i=shifts.value.findIndex(s=>s.id===formData.value.id); if(i!==-1) shifts.value[i]={...formData.value}; else shifts.value.push({...formData.value});
+                    await saveToTable('shifts',formData.value);
+                } else if (t==='fuel') {
+                    const v=vehicles.value.find(x=>x.id===formData.value.entity_id); if(!v){showToast('Error','Vehicle not found','error');return;}
+                    const newMile=parseFloat(formData.value.mileage); const prevMile=parseFloat(v.mileage||0);
+                    if (newMile<=prevMile) { showToast('Mileage Error / 里程有误','New > current / 新里程须大于当前值','error'); return; }
+                    const diff=newMile-prevMile, liters=parseFloat(formData.value.liters)||0;
+                    formData.value.fuelEconomy=diff>0&&liters>0?parseFloat(((liters/diff)*100).toFixed(2)):null;
+                    formData.value.timestamp=new Date().toISOString(); formData.value.category='fuel';
+                    if (formData.value.is_internal) formData.value.price=null;
+                    const combined=[]; if(formData.value.photo_receipt&&!formData.value.is_internal) combined.push(formData.value.photo_receipt); if(formData.value.photo_pump) combined.push(formData.value.photo_pump); if(formData.value.photo_odometer) combined.push(formData.value.photo_odometer);
+                    formData.value.photos=combined; v.mileage=newMile;
+                    logs.value.unshift({...formData.value}); await saveToTable('app_logs',formData.value); await saveToTable('vehicles',v);
+                } else if (t==='task_exec') {
+                    formData.value.timestamp=new Date().toISOString();
+                    const i=logs.value.findIndex(x=>x.id===formData.value.id); if(i!==-1) logs.value[i]={...formData.value}; else logs.value.unshift({...formData.value});
+                    await saveToTable('app_logs',formData.value);
+                }
+                showToast('Saved / 已保存','','success'); showModal.value=false;
+            } catch(err) { showToast('Error',err.message,'error'); }
+            finally { isSubmitting.value=false; }
+        };
+
+        // ── Task Exec ────────────────────────────────────────────────
+        const openTaskExec = t => {
+            taskContext.value=t; const today=new Date().toISOString().split('T')[0]; const name=currentUser.value.name;
+            const ex=(logs.value||[]).find(l=>l.category==='task_exec'&&l.user_name===name&&(l.task_id===t.id||l.title_en===t.title_en)&&l.timestamp?.startsWith(today));
+            if (ex&&ex.rating==='red') formData.value={...JSON.parse(JSON.stringify(ex)),rating:null,feedback:null,content:'',photos:[],signature:null};
+            else if (ex&&!ex.rating) formData.value=JSON.parse(JSON.stringify(ex));
+            else formData.value={id:genUUID(),category:'task_exec',task_id:t.id,title_en:t.title_en,user_name:name,entity_id:t.id,content:'',photos:[],signature:null,frequency:t.frequency};
+            modalType.value='task_exec'; modalTitle.value='Execute Task / 执行任务'; showModal.value=true;
+        };
+
+        // ── Auth ─────────────────────────────────────────────────────
+        const handleLogin = async () => {
+            if (isLoggingIn.value) return; isLoggingIn.value=true; loginError.value='';
+            const u=users.value.find(x=>(x.name===loginForm.name||x.username===loginForm.name)&&x.password===loginForm.password);
+            if (u) { const safe={...u}; delete safe.password; currentUser.value=safe; localStorage.setItem('kmc_session',JSON.stringify(safe)); showToast('Welcome / 欢迎',`Hello, ${u.name}`,'success'); isLoggingIn.value=false; }
+            else { try { await fetchCloudData(true); const u2=users.value.find(x=>(x.name===loginForm.name||x.username===loginForm.name)&&x.password===loginForm.password); if(u2){const safe={...u2};delete safe.password;currentUser.value=safe;localStorage.setItem('kmc_session',JSON.stringify(safe));showToast('Welcome / 欢迎',`Hello, ${u2.name}`,'success');}else{loginError.value='Invalid credentials / 账号或密码错误';} } catch { loginError.value='Network error / 网络错误，请重试'; } isLoggingIn.value=false; }
+        };
+        const handleLogout = () => { currentUser.value=null; localStorage.removeItem('kmc_session'); loginForm.name=''; loginForm.password=''; };
+        
+        const factoryReset = () => { showResetModal.value = true; resetPassword.value = ''; };
+        const confirmFactoryReset = () => { 
+            if (resetPassword.value !== currentUser.value.password) { showToast('Error','Incorrect password / 密码错误','error'); return; }
+            indexedDB.deleteDatabase(CFG.DB_NAME); localStorage.clear(); location.reload(); 
+        };
+
+        // ── Profile ──────────────────────────────────────────────────
+        const openProfileModal = () => { profileForm.name=currentUser.value?.name||''; profileForm.password=''; showProfileModal.value=true; };
+        const updateProfile = async () => {
+            if (profileForm.password&&profileForm.password.length<4){showToast('Error','Min 4 chars / 密码至少4位','error');return;}
+            const updated={...currentUser.value};
+            if (profileForm.name.trim()&&currentUser.value.role==='01') updated.name=profileForm.name.trim();
+            if (profileForm.password) updated.password=profileForm.password;
+            try { await saveToTable('app_users',updated); const i=users.value.findIndex(u=>u.id===updated.id); if(i!==-1) users.value[i]={...updated}; const safe={...updated};delete safe.password;currentUser.value=safe;localStorage.setItem('kmc_session',JSON.stringify(safe)); showProfileModal.value=false; showToast('Updated / 已更新','','success'); }
+            catch(e) { showToast('Error',e.message,'error'); }
+        };
+
+        // ── Review ───────────────────────────────────────────────────
+        const approveLog = async log => { log.rating='green'; const i=logs.value.findIndex(x=>x.id===log.id); if(i!==-1) logs.value[i]={...log}; await saveToTable('app_logs',log); showToast('Approved / 已通过','','success'); };
+        const rejectLog  = async (log,reason) => { log.rating='red'; log.feedback=reason; const i=logs.value.findIndex(x=>x.id===log.id); if(i!==-1) logs.value[i]={...log}; await saveToTable('app_logs',log); showToast('Rejected / 已驳回',reason,'warning'); };
+        const undoLog    = async log => { log.rating=null; log.feedback=null; const i=logs.value.findIndex(x=>x.id===log.id); if(i!==-1) logs.value[i]={...log}; await saveToTable('app_logs',log); showToast('Reverted / 已撤销','','info'); };
+
+        // ── Local Mode ───────────────────────────────────────────────
+        const toggleLocalMode = async () => { if(isLocalMode.value){isLocalMode.value=false;if(isOnline.value){await flushQueue();showToast('Sync started / 同步开始','','info');}}else{isLocalMode.value=true;showToast('Local mode / 本地优先','Changes queued / 联网后同步','warning');} };
+        const resetStatsFilters = () => Object.assign(statsFilters,{start:'',end:'',vehicle_id:'',driver:'',status:''});
+
+        // ── PDF ──────────────────────────────────────────────────────
+        const resolveAllPhotos = async (items) => {
+            const keys=new Set(); const collect=(v)=>{if(typeof v==='string'&&(v.startsWith('idb__')||v.startsWith('http')))keys.add(v);else if(Array.isArray(v))v.forEach(collect);}; items.forEach(item=>Object.values(item).forEach(collect));
+            const res={}; await Promise.all([...keys].map(async k=>{try{res[k]=await PhotoSys.resolve(k);}catch{res[k]='';}return null;})); return res;
+        };
+
+        const buildPdfHtml = async (type, data, driverStats) => {
+            const now=new Date().toLocaleString(), user=currentUser.value?.name||'';
+            const filterSummary=()=>{const f=statsFilters,p=[];if(f.start)p.push('From: '+f.start);if(f.end)p.push('To: '+f.end);if(f.driver)p.push('Driver: '+f.driver);if(f.vehicle_id)p.push('Vehicle: '+getPlate(f.vehicle_id));return p.join(' · ')||'All Records / 全部记录';};
+            const pm=await resolveAllPhotos(data);
+            const is=(k)=>k?(pm[k]||''):'';
+            const it=(k,s)=>is(k)?`<img src="${is(k)}" style="${s}" onerror="this.style.display='none'">`:'<span style="color:#ccc;font-size:10px">—</span>';
+            const hdr=`<div style="border-bottom:3px solid #1f2937;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end"><div><div style="font-size:22px;font-weight:900;color:#111;letter-spacing:-0.5px">KMC Vehicle Manager</div><div style="font-size:11px;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:2px;margin-top:3px">${type.toUpperCase()} ANALYSIS REPORT</div></div><div style="text-align:right;font-size:10px;color:#6b7280"><div style="font-weight:700;color:#111;margin-bottom:3px">FILTER: ${filterSummary()}</div><div>Generated: ${now}</div><div>By: ${user}</div></div></div>`;
+            const ftr=`<div style="margin-top:40px;padding-top:16px;border-top:2px solid #374151;display:flex;justify-content:space-between;font-size:11px;color:#6b7280"><div>Approved By / 审批人: <span style="display:inline-block;width:180px;border-bottom:1px solid #999;margin-left:8px">&nbsp;</span></div><div>Date / 日期: <span style="display:inline-block;width:140px;border-bottom:1px solid #999;margin-left:8px">&nbsp;</span></div></div>`;
+
+            if (type==='fuel') {
+                const total=data.reduce((a,b)=>a+(parseFloat(b.liters)||0),0).toFixed(1);
+                const cost=data.reduce((a,b)=>a+(parseFloat(b.price)||0),0).toFixed(2);
+                const eco=data.filter(x=>x.fuelEconomy>0); const avgEco=eco.length?(eco.reduce((a,b)=>a+b.fuelEconomy,0)/eco.length).toFixed(1):'--';
+                const boxes=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px">${[['Records/记录',data.length,'#374151'],['Total Liters/总量',total+' L','#ea580c'],['Total Cost/费用','$ '+cost,'#059669'],['Avg Economy/油耗',avgEco+' L/100','#1d4ed8']].map(([l,v,c])=>`<div style="padding:12px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb"><div style="font-size:9px;color:#6b7280;text-transform:uppercase;font-weight:700;margin-bottom:4px">${l}</div><div style="font-size:18px;font-weight:800;color:${c}">${v}</div></div>`).join('')}</div>`;
+                const rows=data.map((log,idx)=>`<tr style="background:${idx%2===0?'#fff':'#f9fafb'};page-break-inside:avoid"><td style="padding:8px;border:1px solid #e5e7eb;font-size:10px;font-family:monospace">${(log.timestamp||'').split('T')[0]}<br><span style="color:#9ca3af;font-size:9px">${(log.timestamp||'').split('T')[1]?.slice(0,5)||''}</span></td><td style="padding:8px;border:1px solid #e5e7eb;font-size:11px;font-weight:700">${getPlate(log.entity_id)}</td><td style="padding:8px;border:1px solid #e5e7eb;font-size:10px">${log.handler||log.user_name}${log.is_internal?'<br><span style="font-size:8px;background:#d1fae5;color:#065f46;padding:1px 4px;border-radius:3px">INTERNAL</span>':''}</td><td style="padding:8px;border:1px solid #e5e7eb;font-size:11px;font-weight:700;color:#ea580c;text-align:right">${log.liters} L</td><td style="padding:8px;border:1px solid #e5e7eb;font-size:11px;color:#059669;text-align:right">${log.price&&!log.is_internal?'$ '+log.price:'—'}</td><td style="padding:8px;border:1px solid #e5e7eb;font-size:11px;font-weight:700;text-align:right;color:${log.fuelEconomy>15?'#dc2626':log.fuelEconomy>10?'#d97706':'#059669'}">${log.fuelEconomy>0?log.fuelEconomy+' L/100':'—'}</td><td style="padding:6px;border:1px solid #e5e7eb;text-align:center"><div style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap">${(log.photos||[]).slice(0,3).map(p=>it(p,'width:52px;height:52px;object-fit:cover;border:1px solid #d1d5db;border-radius:3px')).join('')}</div></td></tr>`).join('');
+                return `${hdr}${boxes}<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:24px"><thead><tr style="background:#1f2937;color:#fff"><th style="padding:8px;border:1px solid #374151;text-align:left">Date/日期</th><th style="padding:8px;border:1px solid #374151">Vehicle/车辆</th><th style="padding:8px;border:1px solid #374151">Handler/经手人</th><th style="padding:8px;border:1px solid #374151;text-align:right">Liters/升数</th><th style="padding:8px;border:1px solid #374151;text-align:right">Cost/费用</th><th style="padding:8px;border:1px solid #374151;text-align:right">Economy/油耗</th><th style="padding:8px;border:1px solid #374151;text-align:center">Photos/凭证</th></tr></thead><tbody>${rows}</tbody></table>${ftr}`;
+            } else {
+                const total=data.length,approved=data.filter(l=>l.rating==='green').length,rejected=data.filter(l=>l.rating==='red').length,pending=data.filter(l=>!l.rating).length;
+                const boxes=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px">${[['Total/总计',total,'#374151'],['Approved/通过',approved,'#059669'],['Rejected/驳回',rejected,'#dc2626'],['Pending/待审',pending,'#d97706']].map(([l,v,c])=>`<div style="padding:12px;border:1px solid #e5e7eb;border-radius:6px;background:#f9fafb"><div style="font-size:9px;color:#6b7280;text-transform:uppercase;font-weight:700;margin-bottom:4px">${l}</div><div style="font-size:22px;font-weight:800;color:${c}">${v}</div></div>`).join('')}</div>`;
+                const driverTbl=driverStats.length>0?`<h3 style="font-size:13px;font-weight:800;color:#059669;text-transform:uppercase;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin:0 0 12px">1. Driver Summary / 司机汇总</h3><table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:24px"><thead><tr style="background:#1f2937;color:#fff"><th style="padding:7px;border:1px solid #374151">Rank</th><th style="padding:7px;border:1px solid #374151">Driver/司机</th><th style="padding:7px;border:1px solid #374151;text-align:center">Total</th><th style="padding:7px;border:1px solid #374151;text-align:center">Passed</th><th style="padding:7px;border:1px solid #374151;text-align:center">Rejected</th><th style="padding:7px;border:1px solid #374151;text-align:center">Pending</th><th style="padding:7px;border:1px solid #374151;text-align:right">Rate/通过率</th></tr></thead><tbody>${driverStats.map((d,i)=>`<tr style="background:${i%2===0?'#fff':'#f9fafb'}"><td style="padding:7px;border:1px solid #e5e7eb;text-align:center;font-weight:700">${i+1}</td><td style="padding:7px;border:1px solid #e5e7eb;font-weight:700">${d.name}</td><td style="padding:7px;border:1px solid #e5e7eb;text-align:center">${d.total}</td><td style="padding:7px;border:1px solid #e5e7eb;text-align:center;color:#059669;font-weight:700">${d.approved}</td><td style="padding:7px;border:1px solid #e5e7eb;text-align:center;color:#dc2626">${d.rejected}</td><td style="padding:7px;border:1px solid #e5e7eb;text-align:center;color:#d97706">${d.pending}</td><td style="padding:7px;border:1px solid #e5e7eb;text-align:right;font-weight:700;color:${d.rate>=90?'#059669':d.rate>=70?'#d97706':'#dc2626'}">${d.rate}%</td></tr>`).join('')}</tbody></table>`:'';
+                const cards=data.map(t=>{const sc=t.rating==='green'?'#059669':t.rating==='red'?'#dc2626':'#d97706',st=t.rating==='green'?'✓ PASSED':t.rating==='red'?'✗ REJECTED':'⏳ PENDING',ph=(t.photos||[]).length>0?`<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">${(t.photos||[]).slice(0,4).map(p=>it(p,'width:90px;height:90px;object-fit:cover;border:1px solid #e5e7eb;border-radius:4px')).join('')}</div>`:'',sg=t.signature?`<div style="margin-top:8px;border:1px solid #e5e7eb;background:#fff;border-radius:4px;padding:4px;display:inline-block"><img src="${t.signature}" style="height:60px;object-fit:contain;max-width:160px" onerror="this.style.display='none'"><br><span style="font-size:9px;color:#6b7280">Signature / 签字</span></div>`:'';return `<div style="border:1px solid #e5e7eb;border-radius:6px;margin-bottom:12px;overflow:hidden;page-break-inside:avoid"><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f9fafb;border-bottom:1px solid #e5e7eb"><div><div style="font-size:12px;font-weight:800;color:#111">${t.title_en}</div><div style="font-size:10px;color:#6b7280;margin-top:2px">${new Date(t.timestamp).toLocaleString()} · <strong style="color:#059669">${t.user_name}</strong></div></div><span style="font-size:10px;font-weight:700;padding:3px 10px;border-radius:12px;background:${sc}18;color:${sc};border:1px solid ${sc}40">${st}</span></div><div style="padding:10px 12px">${t.content?`<div style="font-size:11px;color:#374151;margin-bottom:8px">${t.content}</div>`:''}${t.rating==='red'&&t.feedback?`<div style="background:#fef2f2;border-left:3px solid #dc2626;padding:6px 8px;font-size:10px;color:#991b1b;margin-bottom:8px"><strong>Rejection reason / 驳回理由:</strong> ${t.feedback}</div>`:''}${ph}${sg}</div></div>`;}).join('');
+                return `${hdr}${boxes}${driverTbl}<h3 style="font-size:13px;font-weight:800;color:#059669;text-transform:uppercase;border-bottom:2px solid #e5e7eb;padding-bottom:6px;margin:0 0 12px">${driverStats.length>0?'2.':'1.'} Execution Log / 执行流水 (${data.length})</h3>${cards}${ftr}`;
+            }
+        };
+
+        const openPdfPreview = async () => {
+            isGlobalLoading.value=true; loadingMsg.value='Building PDF preview... / 生成预览';
+            try {
+                const applyF=(arr,cat)=>{const f=statsFilters;let l=arr.filter(x=>x.category===cat);if(f.start)l=l.filter(x=>x.timestamp>=f.start);if(f.end)l=l.filter(x=>x.timestamp<=f.end+'T23:59:59');if(f.driver)l=l.filter(x=>x.user_name===f.driver||x.handler===f.driver);if(f.vehicle_id&&cat==='fuel')l=l.filter(x=>x.entity_id===f.vehicle_id);if(f.status==='approved'&&cat==='task_exec')l=l.filter(x=>x.rating==='green');if(f.status==='rejected'&&cat==='task_exec')l=l.filter(x=>x.rating==='red');if(f.status==='pending'&&cat==='task_exec')l=l.filter(x=>!x.rating);return l.sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));};
+                const type=statsTab.value;
+                const fd=type==='fuel'?applyF(logs.value,'fuel'):applyF(logs.value,'task_exec');
+                
+                const ds=type!=='fuel'?(()=>{
+                    const m={};
+                    fd.forEach(l=>{
+                        if(!m[l.user_name]) m[l.user_name]={name:l.user_name,total:0,approved:0,rejected:0,pending:0};
+                        m[l.user_name].total++;
+                        if(l.rating==='green') m[l.user_name].approved++;
+                        else if(l.rating==='red') m[l.user_name].rejected++;
+                        else m[l.user_name].pending++;
+                    });
+                    return Object.values(m).map(d=>{
+                        const rated=d.approved+d.rejected;
+                        return({...d,rate:rated>0?Math.round(d.approved/rated*100):0})
+                    }).sort((a,b)=>b.rate-a.rate);
+                })():[];
+                
+                pdfContent.value=await buildPdfHtml(type,fd,ds);
+                showPdfModal.value=true;
+            } catch(err){showToast('PDF Error',err.message,'error');}
+            finally{isGlobalLoading.value=false;loadingMsg.value='';}
+        };
+
+        const downloadPDF = async () => {
+            isPdfGenerating.value=true;
+            try {
+                const el=document.getElementById('pdf-report'); if(!el) return;
+                const opt={margin:[10,10,12,10],filename:`KMC_${statsTab.value}_${new Date().toISOString().split('T')[0]}.pdf`,image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,useCORS:true,logging:false,allowTaint:true,backgroundColor:'#ffffff',imageTimeout:15000},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}};
+                await html2pdf().set(opt).from(el).save(); showToast('PDF downloaded / PDF已下载','','success');
+            } catch(err){showToast('PDF failed',err.message,'error');}
+            finally{isPdfGenerating.value=false;}
+        };
+
+        // ── View component ───────────────────────────────────────────
+        const currentViewComponent = computed(() => ({dashboard:Dashboard,vehicles:Vehicles,fuel:Fuel,tasks:Tasks,reports:Reports,staff:Staff,statistics:Stats,shifts:Shifts,my_tasks:MyTasks})[currentView.value]||Dashboard);
+
+        // ── Lifecycle & Sync Mechanics ──────────────────────────────────
+        onMounted(async () => {
+            await KDB.init(); await updateQueueCount();
+            try { const s=localStorage.getItem('kmc_session'); if(s) currentUser.value=JSON.parse(s); } catch{}
+            await loadFromCache();
+            if (isOnline.value) { await fetchCloudData(false); await flushQueue(); }
+            
+            // 1. 定时后台同步 (30秒)
+            const interval=setInterval(async()=>{if(isOnline.value&&!isLocalMode.value){await fetchCloudData(false);await flushQueue();}},CFG.SYNC_INTERVAL_MS);
+            
+            // 2. 切屏秒同步 (Focus-to-Sync) - 解决跨设备显示延迟
+            const handleVisibility = () => {
+                if (document.visibilityState === 'visible' && isOnline.value && !isLocalMode.value) {
+                    L.info('Window focused, triggering rapid sync');
+                    fetchCloudData(false); flushQueue();
+                }
+            };
+            window.addEventListener('visibilitychange', handleVisibility);
+            window.addEventListener('focus', handleVisibility);
+            
+            onUnmounted(() => {
+                clearInterval(interval);
+                window.removeEventListener('visibilitychange', handleVisibility);
+                window.removeEventListener('focus', handleVisibility);
+            });
+            window._kmcRoot={translate_text,openPdfPreview};
+        });
+
+        // ── Return ───────────────────────────────────────────────────
+        return {
+            loginForm,loginError,currentUser,isLoggingIn,handleLogin,handleLogout,factoryReset,
+            showResetModal,resetPassword,confirmFactoryReset,
+            currentView,currentViewComponent,isMobileMenuOpen,navigate,navClass,getPageTitle,
+            users,vehicles,tasks,logs,shifts,isStaff,getCaptureMode,
+            filteredVehicles,getPlate,formatAssignee,
+            recentLogs,maintenanceVehicles,todaysShifts,pendingReviews,globalFuel,myStats,myNextTasks,
+            fetchCloudData,toggleLocalMode,isLocalMode,syncStatus,lastSyncTime,isOnline,offlineQueueCount,flushQueue,
+            showModal,modalTitle,modalType,modalFields,formData,isSubmitting,taskContext,
+            openForm,submitForm,deleteItem:deleteFromTable,openTaskExec,
+            showProfileModal,profileForm,openProfileModal,updateProfile,
+            isSaveLocked,computedFuelEconomy,
+            approveLog,rejectLog,undoLog,
+            handleCam,removePhoto,resolvePhotoSrc,previewPhoto,
+            previewImage,previewImageSrc,
+            vehicleGallery,galleryCurrentSrc,openVehicleGallery,onGalleryTouchStart,onGalleryTouchEnd,
+            sigCanvas,fullSigCanvas,isSigFullScreen,sigPenColor,
+            startSign,drawSign,endSign,clearSignature,saveSignature,
+            openFullScreenSig,clearFullScreenSig,saveFullScreenSig,toggleFieldLock,
+            translate,translating,searchQuery,
+            statsTab,statsFilters,resetStatsFilters,openPdfPreview,
+            showPdfModal,isPdfGenerating,pdfContent,downloadPDF,
+            toasts,isGlobalLoading,loadingMsg,allowStaffGallery,
+            getTaskStatus,getRejectReason,getTaskProgress,
+            saveToTable,
+        };
+    }
+});
+
+app.mount('#app');
+</script>
+
+</body>
+</html>
